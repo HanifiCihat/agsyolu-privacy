@@ -77,7 +77,7 @@
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import { getFirestore, collection, getDocs, query, orderBy, limit, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { getFirestore, collection, getDocs, query, orderBy, limit, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, Timestamp, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyCopPE86YQJ010VVyLnBVLjKF-rAnz6-_E',
@@ -127,14 +127,14 @@ async function hepsiniYukle() {
 function sekmeleriCiz() {
   const yeni = suz(veri.iletiler).filter((x) => x.durum === 'yeni').length;
   const S = [['ozet', 'Özet'], ['iletiler', 'Şikâyet ve öneriler' + (yeni ? `<span class="rozet">${yeni}</span>` : '')],
-    ['satin', 'Satın almalar'], ['aboneler', 'Aboneler'], ['kullanicilar', 'Kullanıcılar'], ['duyurular', 'Duyurular']];
+    ['satin', 'Satın almalar'], ['aboneler', 'Aboneler'], ['kullanicilar', 'Kullanıcılar'], ['duyurular', 'Duyurular'], ['limitler', 'Ücretsiz limitler']];
   $('sekmeler').innerHTML = S.map(([k, a]) => `<button data-s="${k}" class="${k === sekme ? 'secili' : ''}">${a}</button>`).join('');
   $('sekmeler').querySelectorAll('button').forEach((b) => b.onclick = () => { sekme = b.dataset.s; ciz(); });
 }
 
 function ciz() {
   sekmeleriCiz();
-  ({ ozet, iletiler, satin, aboneler, kullanicilar, duyurular })[sekme]();
+  ({ ozet, iletiler, satin, aboneler, kullanicilar, duyurular, limitler })[sekme]();
 }
 
 function ozet() {
@@ -258,6 +258,37 @@ function kullanicilar() {
     ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(x.id.slice(0, 10))}…</code></td><td>${platEtiket(x.platform)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}${hediyeYazi(x)}</td><td><button class="k" data-hediye="${kacis(x.id)}">🎁 Premium</button></td></tr>`).join('')}</table>`
     : '<div class="bos">Henüz kullanıcı yok.</div>'}`;
   hediyeDugmeleri();
+}
+
+const LIMIT_VARSAYILAN = { gunlukSoru: 15, haftalikDeneme: 1, haftalikTamDeneme: 0, haftalikPuan: 1, gunlukDinleme: 3, muadilYuzde: 10 };
+const LIMIT_AD = { gunlukSoru: 'Günlük ücretsiz soru', haftalikDeneme: 'Haftalık ücretsiz mini deneme (40 soru)', haftalikPuan: 'Haftalık ücretsiz puan hesaplama', gunlukDinleme: 'Günlük ücretsiz sesli dinleme', haftalikTamDeneme: 'Haftalık ücretsiz TAM deneme (80 soru; 0 = yalnız Premium)', muadilYuzde: 'Muadil setlerin ücretsiz açık kısmı (%, 0-100)' };
+
+async function limitler() {
+  $('icerik').innerHTML = '<div class="bos">Yükleniyor…</div>';
+  const s = await getDoc(doc(db, 'ayarlar', 'limitler'));
+  const m = { ...LIMIT_VARSAYILAN, ...(s.exists() ? s.data() : {}) };
+  $('icerik').innerHTML = `
+    <form class="duyuru" id="lForm">
+      <b>Ücretsiz kullanıcı hakları</b>
+      <span class="not" style="margin:0">Kaydedince tüm kullanıcılar (Android ve iOS) uygulamayı bir sonraki açışlarında ya da arka plandan dönüşlerinde yeni değeri alır. Uygulama güncellemesi gerekmez. İnternetsiz cihazlar son bildikleri değeri kullanır.</span>
+      ${Object.keys(LIMIT_VARSAYILAN).map((k) => `<label>${LIMIT_AD[k]}<br><input type="number" min="0" max="${k === 'muadilYuzde' ? 100 : 1000}" step="1" id="l_${k}" value="${m[k]}" required></label>`).join('')}
+      <button>Kaydet ve herkese uygula</button>
+      <span class="not" style="margin:0">Ayar yapılmamışsa uygulamadaki varsayılanlar: ${Object.entries(LIMIT_VARSAYILAN).map(([k, v]) => `${LIMIT_AD[k].toLowerCase()} ${v}`).join(', ')}.</span>
+    </form>`;
+  $('lForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const y = { guncelleme: serverTimestamp() };
+    for (const k of Object.keys(LIMIT_VARSAYILAN)) {
+      const n = Number($('l_' + k).value);
+      const ust = k === 'muadilYuzde' ? 100 : 1000;
+      if (!Number.isInteger(n) || n < 0 || n > ust) { alert(LIMIT_AD[k] + ` için 0-${ust} arası tam sayı gir.`); return; }
+      y[k] = n;
+    }
+    const ozet = Object.keys(LIMIT_VARSAYILAN).map((k) => `${LIMIT_AD[k]}: ${y[k]}`).join('\n');
+    if (!confirm('Bu değerler tüm kullanıcılara uygulansın mı?\n\n' + ozet)) return;
+    try { await setDoc(doc(db, 'ayarlar', 'limitler'), y); alert('Kaydedildi. Kullanıcılar uygulamayı açtıklarında yeni değeri alacak.'); }
+    catch (er) { alert('Kaydedilemedi: ' + er.message); }
+  };
 }
 
 function duyurular() {
