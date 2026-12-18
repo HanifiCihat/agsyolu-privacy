@@ -31,6 +31,10 @@
   .etiket.hata{background:#fff1e0;color:var(--turuncu)}
   button.k{border:1px solid var(--cizgi);background:#fff;border-radius:8px;padding:4px 9px;cursor:pointer;font:inherit;font-size:.85rem}
   button.k.sil{color:var(--kirmizi)}
+  tr.yanitSatir td{background:#fafcfc;border-bottom:2px solid var(--cizgi)}
+  .yanit{background:#e8f3f4;border-radius:8px;padding:8px 10px;margin-bottom:6px;white-space:pre-wrap}
+  form.yanitForm{display:flex;gap:8px;align-items:flex-start}
+  form.yanitForm textarea{flex:1;font:inherit;padding:6px;border:1px solid var(--cizgi);border-radius:8px}
   .filtre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
   .filtre select{font:inherit;padding:4px 8px}
   .bos{padding:30px;text-align:center;color:var(--soluk);background:var(--kart);border:1px dashed var(--cizgi);border-radius:12px}
@@ -73,7 +77,7 @@
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import { getFirestore, collection, getDocs, query, orderBy, limit, doc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { getFirestore, collection, getDocs, query, orderBy, limit, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyCopPE86YQJ010VVyLnBVLjKF-rAnz6-_E',
@@ -96,6 +100,9 @@ const kacis = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;',
 const tarih = (t) => t?.toDate ? t.toDate().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '-';
 const gunOnce = (t, g) => t?.toDate && (Date.now() - t.toDate().getTime()) < g * 864e5;
 const plat = () => $('platform').value;
+const TL = (n) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(n || 0);
+const tutarYazi = (x) => x.tutar ? (x.para && x.para !== 'TRY' ? `${x.tutar} ${kacis(x.para)}` : TL(x.tutar)) : '-';
+const toplamTL = (l) => l.filter((x) => !x.para || x.para === 'TRY').reduce((a, x) => a + (x.tutar || 0), 0);
 const suz = (liste) => plat() ? liste.filter((x) => x.platform === plat()) : liste;
 const platEtiket = (p) => `<span class="etiket ${kacis(p)}">${p === 'ios' ? 'iOS' : p === 'android' ? 'Android' : kacis(p || '-')}</span>`;
 
@@ -146,6 +153,7 @@ function ozet() {
       ${kart(premium.length, 'Premium kullanıcı')}
       ${kart(premium.filter((x) => x.urun === 'basamak_premium_yillik').length + ' / ' + premium.filter((x) => x.urun === 'basamak_premium_aylik').length, 'Yıllık / aylık abone')}
       ${kart(s.filter((x) => gunOnce(x.tarih, 30)).length, 'Son 30 gün satın alma')}
+      ${kart(TL(toplamTL(s.filter((x) => gunOnce(x.tarih, 30)))), 'Son 30 gün tutar (brüt)')}
       ${kart(i.filter((x) => x.durum === 'yeni').length, 'Bekleyen ileti')}
       ${plat() ? '' : kart(veri.kullanicilar.filter((x) => x.platform === 'android').length + ' / ' + veri.kullanicilar.filter((x) => x.platform === 'ios').length, 'Android / iOS kullanıcı')}
     </div>
@@ -172,12 +180,24 @@ function iletiler() {
         <td class="metin">${x.soruId ? `<b>Soru: ${kacis(x.soruId)}</b>\n` : ''}${kacis(x.metin)}</td>
         <td>${platEtiket(x.platform)}<br>v${kacis(x.surum)}${x.premium ? '<br><span class="etiket">Premium</span>' : ''}</td>
         <td>${x.durum === 'yeni' ? `<button class="k" data-coz="${x.id}">Çözüldü</button>` : `<button class="k" data-ac="${x.id}">Yeniden aç</button>`}
-            <button class="k sil" data-sil="${x.id}">Sil</button></td></tr>`).join('')}</table>` : '<div class="bos">Bu filtrede ileti yok.</div>'}`;
+            <button class="k sil" data-sil="${x.id}">Sil</button>
+            <button class="k" data-hediye="${kacis(x.uid)}">🎁 Premium</button></td></tr>
+      <tr class="yanitSatir"><td></td><td colspan="4">${x.yanit ? `<div class="yanit"><b>Yanıtın (${tarih(x.yanitTarihi)}):</b>\n${kacis(x.yanit)}</div>` : ''}
+        <form data-yanit="${x.id}" class="yanitForm"><textarea rows="2" maxlength="1000" placeholder="${x.yanit ? 'Yanıtı güncelle…' : 'Kullanıcıya yanıt yaz (uygulamada görünür)…'}" required></textarea><button class="k">${x.yanit ? 'Güncelle' : 'Yanıt gönder'}</button></form></td></tr>`).join('')}</table>` : '<div class="bos">Bu filtrede ileti yok.</div>'}`;
   $('fTur').onchange = (e) => { sessionStorage.setItem('tur', e.target.value); ciz(); };
   $('fDurum').onchange = (e) => { sessionStorage.setItem('durum', e.target.value); ciz(); };
   const guncelle = async (id, durum) => { await updateDoc(doc(db, 'geri_bildirimler', id), { durum }); veri.iletiler.find((x) => x.id === id).durum = durum; ciz(); };
   $('icerik').querySelectorAll('[data-coz]').forEach((b) => b.onclick = () => guncelle(b.dataset.coz, 'cozuldu'));
   $('icerik').querySelectorAll('[data-ac]').forEach((b) => b.onclick = () => guncelle(b.dataset.ac, 'yeni'));
+  hediyeDugmeleri();
+  $('icerik').querySelectorAll('[data-yanit]').forEach((f) => f.onsubmit = async (e) => {
+    e.preventDefault();
+    const yanit = f.querySelector('textarea').value.trim();
+    if (!yanit) return;
+    const id = f.dataset.yanit;
+    await updateDoc(doc(db, 'geri_bildirimler', id), { yanit, yanitTarihi: serverTimestamp(), durum: 'cozuldu' });
+    veri.iletiler = await yukle('geri_bildirimler', 'tarih'); ciz();
+  });
   $('icerik').querySelectorAll('[data-sil]').forEach((b) => b.onclick = async () => {
     if (!confirm('Bu ileti kalıcı olarak silinsin mi?')) return;
     await deleteDoc(doc(db, 'geri_bildirimler', b.dataset.sil));
@@ -187,9 +207,13 @@ function iletiler() {
 
 function satin() {
   const l = suz(veri.satinAlmalar);
-  $('icerik').innerHTML = `<p class="not">Uygulamanın bildirdiği yeni satın almalar. Tutar, iade ve yenilemeler için Google Play Console / App Store Connect'e bak.</p>
-    ${l.length ? `<table><tr><th>Tarih</th><th>Plan</th><th>Platform</th><th>Sipariş no</th><th>Sürüm</th></tr>
-    ${l.map((x) => `<tr><td>${tarih(x.tarih)}</td><td>${URUN[x.urun] || kacis(x.urun)}</td><td>${platEtiket(x.platform)}</td><td>${kacis(x.siparisNo || '-')}</td><td>v${kacis(x.surum)}</td></tr>`).join('')}</table>`
+  $('icerik').innerHTML = `<div class="kartlar">
+      <div class="kart"><div class="s">${TL(toplamTL(l))}</div><div class="e">Toplam satın alma (brüt)</div></div>
+      <div class="kart"><div class="s">${TL(toplamTL(l.filter((x) => gunOnce(x.tarih, 30))))}</div><div class="e">Son 30 gün (brüt)</div></div>
+      <div class="kart"><div class="s">${l.length}</div><div class="e">Satın alma sayısı</div></div></div>
+    <p class="not">Tutarlar mağazadaki liste fiyatıdır (KDV dahil, Google/Apple komisyonu düşülmeden). Net kazanç, iade ve yenilemeler için Google Play Console / App Store Connect'e bak.</p>
+    ${l.length ? `<table><tr><th>Tarih</th><th>Plan</th><th>Tutar</th><th>Platform</th><th>Sipariş no</th><th>Sürüm</th></tr>
+    ${l.map((x) => `<tr><td>${tarih(x.tarih)}</td><td>${URUN[x.urun] || kacis(x.urun)}</td><td><b>${tutarYazi(x)}</b></td><td>${platEtiket(x.platform)}</td><td>${kacis(x.siparisNo || '-')}</td><td>v${kacis(x.surum)}</td></tr>`).join('')}</table>`
     : '<div class="bos">Henüz satın alma yok.</div>'}`;
 }
 
@@ -201,12 +225,39 @@ function aboneler() {
     : '<div class="bos">Şu an abone yok.</div>'}`;
 }
 
+const hediyeBitisi = (x) => x.hediyeBitis?.toDate ? x.hediyeBitis.toDate() : null;
+const hediyeYazi = (x) => { const b = hediyeBitisi(x); return b && b > new Date() ? `<br><span class="etiket">🎁 ${b.toLocaleDateString('tr-TR')}'e kadar</span>` : ''; };
+
+// Premium hediye: bitiş = (varsa süren hediye bitişi, yoksa şimdi) + gün. 0 yazılırsa hediye kaldırılır.
+function hediyeDugmeleri() {
+  $('icerik').querySelectorAll('[data-hediye]').forEach((b) => b.onclick = async () => {
+    const uid = b.dataset.hediye;
+    if (!uid) return;
+    const kayit = veri.kullanicilar.find((k) => k.id === uid);
+    if (!kayit) { alert('Bu kimliğin kullanıcı kaydı yok (uygulama henüz günlük kaydı göndermemiş olabilir). Birkaç dakika sonra tekrar dene.'); return; }
+    const g = prompt(`Kaç gün Premium hediye edilsin?\n(7, 30, 365 …  |  0 = hediyeyi kaldır)\nKimlik: ${uid.slice(0, 10)}…`, '30');
+    if (g === null) return;
+    const gun = parseInt(g, 10);
+    if (isNaN(gun) || gun < 0 || gun > 3650) { alert('Geçersiz gün sayısı.'); return; }
+    const mevcut = hediyeBitisi(kayit);
+    const bas = mevcut && mevcut > new Date() ? mevcut : new Date();
+    try {
+      if (gun === 0) await updateDoc(doc(db, 'kullanicilar', uid), { hediyeBitis: null });
+      else await updateDoc(doc(db, 'kullanicilar', uid), { hediyeBitis: Timestamp.fromDate(new Date(bas.getTime() + gun * 864e5)) });
+      veri.kullanicilar = await yukle('kullanicilar', 'sonAcilis');
+      alert(gun === 0 ? 'Hediye kaldırıldı.' : `${gun} gün Premium tanımlandı. Kullanıcı uygulamayı bir sonraki açışında görür.`);
+      ciz();
+    } catch (e) { alert('Yapılamadı: ' + e.message); }
+  });
+}
+
 function kullanicilar() {
   const l = suz(veri.kullanicilar);
   $('icerik').innerHTML = `<p class="not">${l.length} cihaz. En son açanlar üstte.</p>
-    ${l.length ? `<table><tr><th>Anonim kimlik</th><th>Platform</th><th>Sürüm</th><th>İlk açılış</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th><th>Premium</th></tr>
-    ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(x.id.slice(0, 10))}…</code></td><td>${platEtiket(x.platform)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}</td></tr>`).join('')}</table>`
+    ${l.length ? `<table><tr><th>Anonim kimlik</th><th>Platform</th><th>Sürüm</th><th>İlk açılış</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th><th>Premium</th><th></th></tr>
+    ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(x.id.slice(0, 10))}…</code></td><td>${platEtiket(x.platform)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}${hediyeYazi(x)}</td><td><button class="k" data-hediye="${kacis(x.id)}">🎁 Premium</button></td></tr>`).join('')}</table>`
     : '<div class="bos">Henüz kullanıcı yok.</div>'}`;
+  hediyeDugmeleri();
 }
 
 function duyurular() {
@@ -242,6 +293,16 @@ $('girisBtn').onclick = async () => {
 };
 $('cikis').onclick = () => signOut(auth);
 $('yenile').onclick = hepsiniYukle;
+// Panel açıkken 60 saniyede bir yeni veriyi sessizce çeker (yanıt yazarken kutuyu bozmamak için yazı varsa atlar).
+setInterval(async () => {
+  if (document.hidden || !auth.currentUser) return;
+  if ([...document.querySelectorAll('textarea,input')].some((e) => e.value && e.id !== 'platform')) return;
+  try {
+    [veri.iletiler, veri.kullanicilar, veri.satinAlmalar, veri.duyurular] = await Promise.all([
+      yukle('geri_bildirimler', 'tarih'), yukle('kullanicilar', 'sonAcilis'), yukle('satin_almalar', 'tarih'), yukle('duyurular', 'tarih')]);
+    ciz();
+  } catch (_) {}
+}, 60000);
 $('platform').onchange = ciz;
 onAuthStateChanged(auth, (k) => {
   $('girisEkrani').hidden = !!k;
