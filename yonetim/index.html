@@ -127,14 +127,14 @@ async function hepsiniYukle() {
 function sekmeleriCiz() {
   const yeni = suz(veri.iletiler).filter((x) => x.durum === 'yeni').length;
   const S = [['ozet', 'Özet'], ['iletiler', 'Şikâyet ve öneriler' + (yeni ? `<span class="rozet">${yeni}</span>` : '')],
-    ['satin', 'Satın almalar'], ['aboneler', 'Aboneler'], ['kullanicilar', 'Kullanıcılar'], ['duyurular', 'Duyurular'], ['limitler', 'Ücretsiz limitler']];
+    ['satin', 'Satın almalar'], ['aboneler', 'Aboneler'], ['kullanicilar', 'Kullanıcılar'], ['duyurular', 'Duyurular'], ['limitler', 'Ücretsiz limitler'], ['bildirimler', 'Bildirimler']];
   $('sekmeler').innerHTML = S.map(([k, a]) => `<button data-s="${k}" class="${k === sekme ? 'secili' : ''}">${a}</button>`).join('');
   $('sekmeler').querySelectorAll('button').forEach((b) => b.onclick = () => { sekme = b.dataset.s; ciz(); });
 }
 
 function ciz() {
   sekmeleriCiz();
-  ({ ozet, iletiler, satin, aboneler, kullanicilar, duyurular, limitler })[sekme]();
+  ({ ozet, iletiler, satin, aboneler, kullanicilar, duyurular, limitler, bildirimler })[sekme]();
 }
 
 function ozet() {
@@ -287,6 +287,54 @@ async function limitler() {
     const ozet = Object.keys(LIMIT_VARSAYILAN).map((k) => `${LIMIT_AD[k]}: ${y[k]}`).join('\n');
     if (!confirm('Bu değerler tüm kullanıcılara uygulansın mı?\n\n' + ozet)) return;
     try { await setDoc(doc(db, 'ayarlar', 'limitler'), y); alert('Kaydedildi. Kullanıcılar uygulamayı açtıklarında yeni değeri alacak.'); }
+    catch (er) { alert('Kaydedilemedi: ' + er.message); }
+  };
+}
+
+const BILDIRIM_AD = { gunluk: 'Günlük hatırlatma (seçilen saatte)', seriUyari: 'Seri uyarısı (22:00, bugün hiç çalışılmadıysa)', kutlama: 'Seri kutlaması (3, 7, 14, 30… gün)',
+  yoklama: 'Geri çağırma (uygulamaya girilmezse 1-2-3-5-7-14. gün)', geriSayim: 'Sınav geri sayımı (100, 60, 30… gün kala)', basvuru: 'AGS başvuru hatırlatmaları',
+  haftalik: 'Pazar haftalık özet', zayifKonu: 'Çarşamba zayıf konu önerisi', deneme: 'Cumartesi deneme daveti', sabah: 'Sabah motivasyonu (kullanıcı açtıysa, 08:30)' };
+
+async function bildirimler() {
+  $('icerik').innerHTML = '<div class="bos">Yükleniyor…</div>';
+  const s = await getDoc(doc(db, 'ayarlar', 'bildirim'));
+  const m = { kapali: 0, gunlukSinir: 3, ...Object.fromEntries(Object.keys(BILDIRIM_AD).map((k) => [k, 1])), ...(s.exists() ? s.data() : {}) };
+  const k = suz(veri.kullanicilar), bilgili = k.filter((x) => typeof x.bildirimIzni === 'boolean');
+  const yuzde = (n) => bilgili.length ? `%${Math.round((n / bilgili.length) * 100)} (${n})` : '-';
+  const izinli = bilgili.filter((x) => x.bildirimIzni), kurmus = bilgili.filter((x) => x.bildirimIzni && x.hatirlatma >= 0);
+  const girenler = bilgili.filter((x) => x.bildirimTiklama > 0);
+  const kart = (sayi, ad) => `<div class="kart"><div class="s">${sayi}</div><div class="e">${ad}</div></div>`;
+  const saatler = {}; kurmus.forEach((x) => { saatler[x.hatirlatma] = (saatler[x.hatirlatma] || 0) + 1; });
+  $('icerik').innerHTML = `
+    <h3>Bildirim durumu</h3>
+    <div class="kartlar">
+      ${kart(bilgili.length + ' / ' + k.length, 'Bilgisi gelen / tüm kullanıcı')}
+      ${kart(yuzde(izinli.length), 'Bildirim izni açık')}
+      ${kart(yuzde(bilgili.length - izinli.length), 'Bildirim izni kapalı')}
+      ${kart(yuzde(kurmus.length), 'Günlük hatırlatma kurulu (izinli)')}
+      ${kart(yuzde(bilgili.filter((x) => x.sabahMot && x.bildirimIzni).length), 'Sabah motivasyonu açık')}
+      ${kart(yuzde(girenler.length), 'Bildirime dokunup girmiş')}
+      ${kart(bilgili.reduce((a, x) => a + (x.bildirimTiklama || 0), 0), 'Toplam bildirim dokunuşu')}
+    </div>
+    ${Object.keys(saatler).length ? `<p class="not">Hatırlatma saatleri: ${Object.entries(saatler).sort((a, b) => a[0] - b[0]).map(([h, n]) => `${String(h).padStart(2, '0')}:00 → ${n}`).join(' · ')}</p>` : ''}
+    <p class="not">Bildirimler her telefonda yerel olarak kurulur; tek tek “geldi mi” bilinemez. Bu tablo, uygulamanın günde bir kez bildirdiği duruma göre izin ve ayar özetidir. “Bildirime dokunup girmiş” = en az bir bildirime dokunarak uygulamayı açan cihaz. Yalnızca bu özelliği içeren sürümü kullananlar sayılır.</p>
+    <form class="duyuru" id="bForm">
+      <b>Bildirim ayarları</b>
+      <span class="not" style="margin:0">Kaydedince tüm kullanıcılar uygulamayı açtıklarında ya da arka plandan döndüklerinde yeni ayarı alır ve bildirimlerini yeniden kurar. Güncelleme gerekmez. Uygulamayı hiç açmayan biri, önceden kurulmuş (en fazla 2 haftalık) bildirimleri almaya devam eder.</span>
+      <label><input type="checkbox" id="b_kapali" ${m.kapali ? 'checked' : ''}> <b>TÜM bildirimleri kapat</b> (acil durum düğmesi)</label>
+      <label>Günde en fazla bildirim (1-10)<br><input type="number" min="1" max="10" step="1" id="b_gunlukSinir" value="${m.gunlukSinir}" required></label>
+      ${Object.keys(BILDIRIM_AD).map((x) => `<label><input type="checkbox" id="b_${x}" ${m[x] ? 'checked' : ''}> ${BILDIRIM_AD[x]}</label>`).join('')}
+      <button>Kaydet ve herkese uygula</button>
+    </form>`;
+  $('bForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const n = Number($('b_gunlukSinir').value);
+    if (!Number.isInteger(n) || n < 1 || n > 10) { alert('Günlük sınır 1-10 arası tam sayı olmalı.'); return; }
+    const y = { guncelleme: serverTimestamp(), kapali: $('b_kapali').checked ? 1 : 0, gunlukSinir: n };
+    for (const x of Object.keys(BILDIRIM_AD)) y[x] = $('b_' + x).checked ? 1 : 0;
+    const kapat = Object.keys(BILDIRIM_AD).filter((x) => !y[x]).map((x) => BILDIRIM_AD[x]);
+    if (!confirm('Bu ayarlar tüm kullanıcılara uygulansın mı?\n\n' + (y.kapali ? 'TÜM BİLDİRİMLER KAPALI olacak.\n' : `Günde en fazla ${n} bildirim.\n`) + (kapat.length ? 'Kapatılan türler:\n- ' + kapat.join('\n- ') : 'Tüm türler açık.'))) return;
+    try { await setDoc(doc(db, 'ayarlar', 'bildirim'), y); alert('Kaydedildi. Kullanıcılar uygulamayı açtıklarında yeni ayarı alacak.'); }
     catch (er) { alert('Kaydedilemedi: ' + er.message); }
   };
 }
