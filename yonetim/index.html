@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AGS Yolu - Yönetim</title>
+<style>
+  :root{--ana:#0F6E78;--koyu:#0b4f57;--zemin:#f4f7f7;--kart:#fff;--yazi:#1b2b2d;--soluk:#5b6b6d;--cizgi:#e1e8e8;--kirmizi:#c0392b;--yesil:#1e8e5a;--turuncu:#d9822b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--zemin);color:var(--yazi)}
+  header{background:var(--ana);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:1.15rem;margin:0;flex:1}
+  header select,header button{font:inherit}
+  main{max-width:1100px;margin:0 auto;padding:18px}
+  .sekmeler{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+  .sekmeler button{border:1px solid var(--cizgi);background:var(--kart);padding:8px 14px;border-radius:20px;cursor:pointer;font:inherit}
+  .sekmeler button.secili{background:var(--ana);color:#fff;border-color:var(--ana)}
+  .sekmeler .rozet{background:var(--kirmizi);color:#fff;border-radius:10px;padding:0 7px;font-size:.8rem;margin-left:4px}
+  .kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+  .kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:14px}
+  .kart .s{font-size:1.8rem;font-weight:700;color:var(--koyu)}
+  .kart .e{color:var(--soluk);font-size:.9rem}
+  table{width:100%;border-collapse:collapse;background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;overflow:hidden}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--cizgi);text-align:left;vertical-align:top;font-size:.93rem}
+  th{background:#eef4f4;color:var(--koyu);font-weight:600}
+  td.metin{white-space:pre-wrap;max-width:460px}
+  .etiket{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.8rem;background:#e7efef}
+  .etiket.android{background:#e3f4e8;color:#1e6b3a}.etiket.ios{background:#e6ecfa;color:#2b4a9a}
+  .etiket.yeni{background:#fde8e6;color:var(--kirmizi)}.etiket.cozuldu{background:#e3f4e8;color:var(--yesil)}
+  .etiket.hata{background:#fff1e0;color:var(--turuncu)}
+  button.k{border:1px solid var(--cizgi);background:#fff;border-radius:8px;padding:4px 9px;cursor:pointer;font:inherit;font-size:.85rem}
+  button.k.sil{color:var(--kirmizi)}
+  .filtre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  .filtre select{font:inherit;padding:4px 8px}
+  .bos{padding:30px;text-align:center;color:var(--soluk);background:var(--kart);border:1px dashed var(--cizgi);border-radius:12px}
+  .giris{max-width:420px;margin:12vh auto;text-align:center;background:var(--kart);padding:32px;border-radius:16px;border:1px solid var(--cizgi)}
+  .giris button{background:var(--ana);color:#fff;border:0;border-radius:10px;padding:12px 20px;font:inherit;cursor:pointer}
+  .hata{color:var(--kirmizi)}
+  form.duyuru{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:14px;margin-bottom:14px;display:grid;gap:8px}
+  form.duyuru input,form.duyuru textarea{font:inherit;padding:8px;border:1px solid var(--cizgi);border-radius:8px}
+  form.duyuru button{justify-self:start;background:var(--ana);color:#fff;border:0;border-radius:8px;padding:8px 16px;font:inherit;cursor:pointer}
+  .not{color:var(--soluk);font-size:.85rem;margin:6px 0 14px}
+  .grafik{display:flex;align-items:flex-end;gap:3px;height:120px;background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px 12px 26px;position:relative;margin-bottom:18px}
+  .grafik div{flex:1;background:var(--ana);border-radius:3px 3px 0 0;position:relative;min-height:2px}
+  .grafik div span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--soluk)}
+  .grafik div b{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--koyu);font-weight:600}
+</style>
+</head>
+<body>
+<div id="girisEkrani" class="giris" hidden>
+  <h2>AGS Yolu Yönetim</h2>
+  <p>Devam etmek için yönetici Google hesabınla giriş yap.</p>
+  <button id="girisBtn">Google ile giriş yap</button>
+  <p id="girisHata" class="hata"></p>
+</div>
+
+<div id="panel" hidden>
+<header>
+  <h1>AGS Yolu Yönetim</h1>
+  <label>Platform:
+    <select id="platform"><option value="">Tümü</option><option value="android">Android</option><option value="ios">iOS</option></select>
+  </label>
+  <button id="yenile" class="k">Yenile</button>
+  <button id="cikis" class="k">Çıkış</button>
+</header>
+<main>
+  <div class="sekmeler" id="sekmeler"></div>
+  <div id="icerik"></div>
+</main>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { getFirestore, collection, getDocs, query, orderBy, limit, doc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey: 'AIzaSyCopPE86YQJ010VVyLnBVLjKF-rAnz6-_E',
+  authDomain: 'ags-yolu.firebaseapp.com',
+  projectId: 'ags-yolu',
+  storageBucket: 'ags-yolu.firebasestorage.app',
+  messagingSenderId: '923051982645',
+  appId: '1:923051982645:web:ec5afad9ab65d789ad567c',
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = (id) => document.getElementById(id);
+const veri = { iletiler: [], kullanicilar: [], satinAlmalar: [], duyurular: [] };
+let sekme = 'ozet';
+
+const URUN = { basamak_premium_aylik: 'Aylık', basamak_premium_yillik: 'Yıllık' };
+const TUR = { hata: 'Soru hatası', oneri: 'Öneri', sorun: 'Sorun', soru: 'Soru' };
+const kacis = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tarih = (t) => t?.toDate ? t.toDate().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+const gunOnce = (t, g) => t?.toDate && (Date.now() - t.toDate().getTime()) < g * 864e5;
+const plat = () => $('platform').value;
+const suz = (liste) => plat() ? liste.filter((x) => x.platform === plat()) : liste;
+const platEtiket = (p) => `<span class="etiket ${kacis(p)}">${p === 'ios' ? 'iOS' : p === 'android' ? 'Android' : kacis(p || '-')}</span>`;
+
+async function yukle(ad, sira) {
+  const s = await getDocs(query(collection(db, ad), orderBy(sira, 'desc'), limit(2000)));
+  return s.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+async function hepsiniYukle() {
+  $('icerik').innerHTML = '<div class="bos">Yükleniyor…</div>';
+  try {
+    [veri.iletiler, veri.kullanicilar, veri.satinAlmalar, veri.duyurular] = await Promise.all([
+      yukle('geri_bildirimler', 'tarih'), yukle('kullanicilar', 'sonAcilis'),
+      yukle('satin_almalar', 'tarih'), yukle('duyurular', 'tarih'),
+    ]);
+    ciz();
+  } catch (e) {
+    $('icerik').innerHTML = `<div class="bos hata">Veriler okunamadı: ${kacis(e.message)}<br>Yönetici hesabıyla giriş yaptığından emin ol.</div>`;
+  }
+}
+
+function sekmeleriCiz() {
+  const yeni = suz(veri.iletiler).filter((x) => x.durum === 'yeni').length;
+  const S = [['ozet', 'Özet'], ['iletiler', 'Şikâyet ve öneriler' + (yeni ? `<span class="rozet">${yeni}</span>` : '')],
+    ['satin', 'Satın almalar'], ['aboneler', 'Aboneler'], ['kullanicilar', 'Kullanıcılar'], ['duyurular', 'Duyurular']];
+  $('sekmeler').innerHTML = S.map(([k, a]) => `<button data-s="${k}" class="${k === sekme ? 'secili' : ''}">${a}</button>`).join('');
+  $('sekmeler').querySelectorAll('button').forEach((b) => b.onclick = () => { sekme = b.dataset.s; ciz(); });
+}
+
+function ciz() {
+  sekmeleriCiz();
+  ({ ozet, iletiler, satin, aboneler, kullanicilar, duyurular })[sekme]();
+}
+
+function ozet() {
+  const k = suz(veri.kullanicilar), s = suz(veri.satinAlmalar), i = suz(veri.iletiler);
+  const premium = k.filter((x) => x.premium);
+  const kart = (sayi, ad) => `<div class="kart"><div class="s">${sayi}</div><div class="e">${ad}</div></div>`;
+  // Son 14 günün yeni kullanıcıları
+  const gunler = [...Array(14)].map((_, j) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 13 + j); return d; });
+  const yeniSay = gunler.map((g) => k.filter((x) => x.ilkAcilis?.toDate && x.ilkAcilis.toDate() >= g && x.ilkAcilis.toDate() < new Date(g.getTime() + 864e5)).length);
+  const enCok = Math.max(1, ...yeniSay);
+  $('icerik').innerHTML = `
+    <div class="kartlar">
+      ${kart(k.length, 'Toplam kullanıcı (cihaz)')}
+      ${kart(k.filter((x) => gunOnce(x.sonAcilis, 1)).length, 'Bugün açan')}
+      ${kart(k.filter((x) => gunOnce(x.sonAcilis, 7)).length, 'Son 7 günde açan')}
+      ${kart(premium.length, 'Premium kullanıcı')}
+      ${kart(premium.filter((x) => x.urun === 'basamak_premium_yillik').length + ' / ' + premium.filter((x) => x.urun === 'basamak_premium_aylik').length, 'Yıllık / aylık abone')}
+      ${kart(s.filter((x) => gunOnce(x.tarih, 30)).length, 'Son 30 gün satın alma')}
+      ${kart(i.filter((x) => x.durum === 'yeni').length, 'Bekleyen ileti')}
+      ${plat() ? '' : kart(veri.kullanicilar.filter((x) => x.platform === 'android').length + ' / ' + veri.kullanicilar.filter((x) => x.platform === 'ios').length, 'Android / iOS kullanıcı')}
+    </div>
+    <h3>Son 14 günde yeni kullanıcılar</h3>
+    <div class="grafik">${yeniSay.map((n, j) => `<div style="height:${(n / enCok) * 100}%"><b>${n || ''}</b><span>${gunler[j].getDate()}</span></div>`).join('')}</div>
+    <p class="not">Kullanıcı = uygulamayı en az bir kez açan cihaz (anonim). Premium bilgisi uygulamanın günde bir kez bildirdiği durumdur; kesin gelir ve iadeler için Google Play Console / App Store Connect geçerlidir.</p>`;
+}
+
+function iletiler() {
+  const tur = sessionStorage.getItem('tur') || '', durum = sessionStorage.getItem('durum') ?? 'yeni';
+  let l = suz(veri.iletiler);
+  if (tur) l = l.filter((x) => x.tur === tur);
+  if (durum) l = l.filter((x) => x.durum === durum);
+  $('icerik').innerHTML = `
+    <div class="filtre">
+      <select id="fTur"><option value="">Tüm türler</option>${Object.entries(TUR).map(([k, a]) => `<option value="${k}" ${k === tur ? 'selected' : ''}>${a}</option>`).join('')}</select>
+      <select id="fDurum"><option value="">Tüm durumlar</option><option value="yeni" ${durum === 'yeni' ? 'selected' : ''}>Yeni</option><option value="cozuldu" ${durum === 'cozuldu' ? 'selected' : ''}>Çözüldü</option></select>
+      <span class="not">${l.length} ileti</span>
+    </div>
+    ${l.length ? `<table><tr><th>Tarih</th><th>Tür</th><th>İleti</th><th>Bilgi</th><th></th></tr>
+      ${l.map((x) => `<tr>
+        <td>${tarih(x.tarih)}</td>
+        <td><span class="etiket ${x.tur === 'hata' ? 'hata' : ''}">${TUR[x.tur] || kacis(x.tur)}</span><br><span class="etiket ${x.durum}">${x.durum === 'yeni' ? 'Yeni' : 'Çözüldü'}</span></td>
+        <td class="metin">${x.soruId ? `<b>Soru: ${kacis(x.soruId)}</b>\n` : ''}${kacis(x.metin)}</td>
+        <td>${platEtiket(x.platform)}<br>v${kacis(x.surum)}${x.premium ? '<br><span class="etiket">Premium</span>' : ''}</td>
+        <td>${x.durum === 'yeni' ? `<button class="k" data-coz="${x.id}">Çözüldü</button>` : `<button class="k" data-ac="${x.id}">Yeniden aç</button>`}
+            <button class="k sil" data-sil="${x.id}">Sil</button></td></tr>`).join('')}</table>` : '<div class="bos">Bu filtrede ileti yok.</div>'}`;
+  $('fTur').onchange = (e) => { sessionStorage.setItem('tur', e.target.value); ciz(); };
+  $('fDurum').onchange = (e) => { sessionStorage.setItem('durum', e.target.value); ciz(); };
+  const guncelle = async (id, durum) => { await updateDoc(doc(db, 'geri_bildirimler', id), { durum }); veri.iletiler.find((x) => x.id === id).durum = durum; ciz(); };
+  $('icerik').querySelectorAll('[data-coz]').forEach((b) => b.onclick = () => guncelle(b.dataset.coz, 'cozuldu'));
+  $('icerik').querySelectorAll('[data-ac]').forEach((b) => b.onclick = () => guncelle(b.dataset.ac, 'yeni'));
+  $('icerik').querySelectorAll('[data-sil]').forEach((b) => b.onclick = async () => {
+    if (!confirm('Bu ileti kalıcı olarak silinsin mi?')) return;
+    await deleteDoc(doc(db, 'geri_bildirimler', b.dataset.sil));
+    veri.iletiler = veri.iletiler.filter((x) => x.id !== b.dataset.sil); ciz();
+  });
+}
+
+function satin() {
+  const l = suz(veri.satinAlmalar);
+  $('icerik').innerHTML = `<p class="not">Uygulamanın bildirdiği yeni satın almalar. Tutar, iade ve yenilemeler için Google Play Console / App Store Connect'e bak.</p>
+    ${l.length ? `<table><tr><th>Tarih</th><th>Plan</th><th>Platform</th><th>Sipariş no</th><th>Sürüm</th></tr>
+    ${l.map((x) => `<tr><td>${tarih(x.tarih)}</td><td>${URUN[x.urun] || kacis(x.urun)}</td><td>${platEtiket(x.platform)}</td><td>${kacis(x.siparisNo || '-')}</td><td>v${kacis(x.surum)}</td></tr>`).join('')}</table>`
+    : '<div class="bos">Henüz satın alma yok.</div>'}`;
+}
+
+function aboneler() {
+  const l = suz(veri.kullanicilar).filter((x) => x.premium);
+  $('icerik').innerHTML = `<p class="not">Şu an Premium görünen cihazlar (son bildirdikleri duruma göre). İptal eden kullanıcı, ödediği dönem bitince bir sonraki açılışında listeden düşer.</p>
+    ${l.length ? `<table><tr><th>Anonim kimlik</th><th>Plan</th><th>Platform</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th></tr>
+    ${l.map((x) => `<tr><td><code>${kacis(x.id.slice(0, 10))}…</code></td><td>${URUN[x.urun] || kacis(x.urun || '-')}</td><td>${platEtiket(x.platform)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td></tr>`).join('')}</table>`
+    : '<div class="bos">Şu an abone yok.</div>'}`;
+}
+
+function kullanicilar() {
+  const l = suz(veri.kullanicilar);
+  $('icerik').innerHTML = `<p class="not">${l.length} cihaz. En son açanlar üstte.</p>
+    ${l.length ? `<table><tr><th>Anonim kimlik</th><th>Platform</th><th>Sürüm</th><th>İlk açılış</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th><th>Premium</th></tr>
+    ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(x.id.slice(0, 10))}…</code></td><td>${platEtiket(x.platform)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}</td></tr>`).join('')}</table>`
+    : '<div class="bos">Henüz kullanıcı yok.</div>'}`;
+}
+
+function duyurular() {
+  $('icerik').innerHTML = `
+    <form class="duyuru" id="dForm">
+      <b>Yeni duyuru</b>
+      <span class="not" style="margin:0">Kullanıcılar uygulamayı bir sonraki açışlarında bir kez görür (Android ve iOS).</span>
+      <input id="dBaslik" maxlength="80" placeholder="Başlık (ör. 50 yeni muadil soru eklendi)" required>
+      <textarea id="dMetin" rows="3" maxlength="600" placeholder="Duyuru metni" required></textarea>
+      <button>Yayınla</button>
+    </form>
+    ${veri.duyurular.length ? `<table><tr><th>Tarih</th><th>Başlık</th><th>Metin</th><th>Durum</th><th></th></tr>
+    ${veri.duyurular.map((x) => `<tr><td>${tarih(x.tarih)}</td><td>${kacis(x.baslik)}</td><td class="metin">${kacis(x.metin)}</td>
+      <td>${x.aktif === false ? 'Kapalı' : 'Yayında'}</td>
+      <td>${x.aktif === false ? '' : `<button class="k" data-kapat="${x.id}">Kapat</button>`}</td></tr>`).join('')}</table>` : '<div class="bos">Henüz duyuru yok.</div>'}`;
+  $('dForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const baslik = $('dBaslik').value.trim(), metin = $('dMetin').value.trim();
+    if (!baslik || !metin || !confirm(`"${baslik}" duyurusu tüm kullanıcılara gösterilsin mi?`)) return;
+    await addDoc(collection(db, 'duyurular'), { baslik, metin, aktif: true, tarih: serverTimestamp() });
+    veri.duyurular = await yukle('duyurular', 'tarih'); ciz();
+  };
+  $('icerik').querySelectorAll('[data-kapat]').forEach((b) => b.onclick = async () => {
+    await updateDoc(doc(db, 'duyurular', b.dataset.kapat), { aktif: false });
+    veri.duyurular.find((x) => x.id === b.dataset.kapat).aktif = false; ciz();
+  });
+}
+
+$('girisBtn').onclick = async () => {
+  $('girisHata').textContent = '';
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { $('girisHata').textContent = 'Giriş yapılamadı: ' + e.message; }
+};
+$('cikis').onclick = () => signOut(auth);
+$('yenile').onclick = hepsiniYukle;
+$('platform').onchange = ciz;
+onAuthStateChanged(auth, (k) => {
+  $('girisEkrani').hidden = !!k;
+  $('panel').hidden = !k;
+  if (k) hepsiniYukle();
+});
+</script>
+</body>
+</html>
