@@ -106,6 +106,31 @@ const toplamTL = (l) => l.filter((x) => !x.para || x.para === 'TRY').reduce((a, 
 const suz = (liste) => plat() ? liste.filter((x) => x.platform === plat()) : liste;
 const platEtiket = (p) => `<span class="etiket ${kacis(p)}">${p === 'ios' ? 'iOS' : p === 'android' ? 'Android' : kacis(p || '-')}</span>`;
 
+// Uygulamadaki Sunucu.kisaNo ile aynı: kullanıcı bu numarayı Profil'de görür.
+const kisaNo = (uid) => String(uid || '').slice(0, 6).toUpperCase() || '-';
+let kisi = ''; // doluysa yalnız bu kullanıcının iletileri gösterilir
+let arama = '';
+// Uygulama iletinin sonuna isteğe bağlı "Gönderen:" ve "Cihaz:" satırlarını ekler.
+function ayir(metin) {
+  let g = String(metin || ''), cihaz = '', ad = '';
+  g = g.replace(/(^|\n)Cihaz: ([^\n]+)$/, (_, b, c) => { cihaz = c; return ''; });
+  g = g.replace(/(^|\n)Gönderen: ([^\n]+)$/, (_, b, a) => { ad = a; return ''; });
+  return { govde: g, cihaz, ad };
+}
+const adi = (uid) => veri.iletiler.filter((x) => x.uid === uid).map((x) => ayir(x.metin).ad).find(Boolean) || '';
+
+function kisiBilgisi(uid) {
+  const k = veri.kullanicilar.find((x) => x.id === uid), n = veri.iletiler.filter((x) => x.uid === uid).length, ad = adi(uid);
+  return `<b>${kacis(ad || 'Kullanıcı ' + kisaNo(uid))}</b>${ad ? `<br><code>${kacis(kisaNo(uid))}</code>` : ''}
+    <div class="not" style="margin:4px 0">${k ? `İlk açılış: ${tarih(k.ilkAcilis)}<br>Son açılış: ${tarih(k.sonAcilis)}<br>${k.cozulen ?? 0} soru çözmüş, seri ${k.seri ?? 0}` : 'Kullanım kaydı henüz yok'}</div>
+    ${uid ? `<button class="k" data-kisi="${kacis(uid)}">Tüm iletileri (${n})</button>` : ''}`;
+}
+function kisiDugmeleri() {
+  $('icerik').querySelectorAll('[data-kisi]').forEach((b) => b.onclick = () => {
+    kisi = b.dataset.kisi; sekme = 'iletiler'; sessionStorage.setItem('durum', ''); sessionStorage.setItem('tur', ''); ciz();
+  });
+}
+
 async function yukle(ad, sira) {
   const s = await getDocs(query(collection(db, ad), orderBy(sira, 'desc'), limit(2000)));
   return s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -167,25 +192,30 @@ function iletiler() {
   let l = suz(veri.iletiler);
   if (tur) l = l.filter((x) => x.tur === tur);
   if (durum) l = l.filter((x) => x.durum === durum);
+  if (kisi) l = l.filter((x) => x.uid === kisi);
   $('icerik').innerHTML = `
     <div class="filtre">
       <select id="fTur"><option value="">Tüm türler</option>${Object.entries(TUR).map(([k, a]) => `<option value="${k}" ${k === tur ? 'selected' : ''}>${a}</option>`).join('')}</select>
       <select id="fDurum"><option value="">Tüm durumlar</option><option value="yeni" ${durum === 'yeni' ? 'selected' : ''}>Yeni</option><option value="cozuldu" ${durum === 'cozuldu' ? 'selected' : ''}>Çözüldü</option></select>
       <span class="not">${l.length} ileti</span>
+      ${kisi ? `<span class="etiket">Yalnız: ${kacis(adi(kisi) || 'Kullanıcı ' + kisaNo(kisi))}</span><button class="k" id="kisiKapat">Herkesi göster</button>` : ''}
     </div>
-    ${l.length ? `<table><tr><th>Tarih</th><th>Tür</th><th>İleti</th><th>Bilgi</th><th></th></tr>
+    ${l.length ? `<table><tr><th>Tarih</th><th>Tür</th><th>İleti</th><th>Gönderen</th><th>Bilgi</th><th></th></tr>
       ${l.map((x) => `<tr>
         <td>${tarih(x.tarih)}</td>
         <td><span class="etiket ${x.tur === 'hata' ? 'hata' : ''}">${TUR[x.tur] || kacis(x.tur)}</span><br><span class="etiket ${x.durum}">${x.durum === 'yeni' ? 'Yeni' : 'Çözüldü'}</span></td>
-        <td class="metin">${x.soruId ? `<b>Soru: ${kacis(x.soruId)}</b>\n` : ''}${kacis(x.metin)}</td>
-        <td>${platEtiket(x.platform)}<br>v${kacis(x.surum)}${x.premium ? '<br><span class="etiket">Premium</span>' : ''}</td>
+        <td class="metin">${x.soruId ? `<b>Soru: ${kacis(x.soruId)}</b>\n` : ''}${kacis(ayir(x.metin).govde)}</td>
+        <td>${kisiBilgisi(x.uid)}</td>
+        <td>${platEtiket(x.platform)}${ayir(x.metin).cihaz ? `<br><b>${kacis(ayir(x.metin).cihaz)}</b>` : ''}<br>v${kacis(x.surum)}${x.premium ? '<br><span class="etiket">Premium</span>' : ''}</td>
         <td>${x.durum === 'yeni' ? `<button class="k" data-coz="${x.id}">Çözüldü</button>` : `<button class="k" data-ac="${x.id}">Yeniden aç</button>`}
             <button class="k sil" data-sil="${x.id}">Sil</button>
             <button class="k" data-hediye="${kacis(x.uid)}">🎁 Premium</button></td></tr>
-      <tr class="yanitSatir"><td></td><td colspan="4">${x.yanit ? `<div class="yanit"><b>Yanıtın (${tarih(x.yanitTarihi)}):</b>\n${kacis(x.yanit)}</div>` : ''}
+      <tr class="yanitSatir"><td></td><td colspan="5">${x.yanit ? `<div class="yanit"><b>Yanıtın (${tarih(x.yanitTarihi)}):</b>\n${kacis(x.yanit)}</div>` : ''}
         <form data-yanit="${x.id}" class="yanitForm"><textarea rows="2" maxlength="1000" placeholder="${x.yanit ? 'Yanıtı güncelle…' : 'Kullanıcıya yanıt yaz (uygulamada görünür)…'}" required></textarea><button class="k">${x.yanit ? 'Güncelle' : 'Yanıt gönder'}</button></form></td></tr>`).join('')}</table>` : '<div class="bos">Bu filtrede ileti yok.</div>'}`;
   $('fTur').onchange = (e) => { sessionStorage.setItem('tur', e.target.value); ciz(); };
   $('fDurum').onchange = (e) => { sessionStorage.setItem('durum', e.target.value); ciz(); };
+  if (kisi) $('kisiKapat').onclick = () => { kisi = ''; ciz(); };
+  kisiDugmeleri();
   const guncelle = async (id, durum) => { await updateDoc(doc(db, 'geri_bildirimler', id), { durum }); veri.iletiler.find((x) => x.id === id).durum = durum; ciz(); };
   $('icerik').querySelectorAll('[data-coz]').forEach((b) => b.onclick = () => guncelle(b.dataset.coz, 'cozuldu'));
   $('icerik').querySelectorAll('[data-ac]').forEach((b) => b.onclick = () => guncelle(b.dataset.ac, 'yeni'));
@@ -220,8 +250,8 @@ function satin() {
 function aboneler() {
   const l = suz(veri.kullanicilar).filter((x) => x.premium);
   $('icerik').innerHTML = `<p class="not">Şu an Premium görünen cihazlar (son bildirdikleri duruma göre). İptal eden kullanıcı, ödediği dönem bitince bir sonraki açılışında listeden düşer.</p>
-    ${l.length ? `<table><tr><th>Anonim kimlik</th><th>Plan</th><th>Platform</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th></tr>
-    ${l.map((x) => `<tr><td><code>${kacis(x.id.slice(0, 10))}…</code></td><td>${URUN[x.urun] || kacis(x.urun || '-')}</td><td>${platEtiket(x.platform)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td></tr>`).join('')}</table>`
+    ${l.length ? `<table><tr><th>Kullanıcı</th><th>Plan</th><th>Platform</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th></tr>
+    ${l.map((x) => `<tr><td><code>${kacis(kisaNo(x.id))}</code></td><td>${URUN[x.urun] || kacis(x.urun || '-')}</td><td>${platEtiket(x.platform)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td></tr>`).join('')}</table>`
     : '<div class="bos">Şu an abone yok.</div>'}`;
 }
 
@@ -235,7 +265,7 @@ function hediyeDugmeleri() {
     if (!uid) return;
     const kayit = veri.kullanicilar.find((k) => k.id === uid);
     if (!kayit) { alert('Bu kimliğin kullanıcı kaydı yok (uygulama henüz günlük kaydı göndermemiş olabilir). Birkaç dakika sonra tekrar dene.'); return; }
-    const g = prompt(`Kaç gün Premium hediye edilsin?\n(7, 30, 365 …  |  0 = hediyeyi kaldır)\nKimlik: ${uid.slice(0, 10)}…`, '30');
+    const g = prompt(`Kaç gün Premium hediye edilsin?\n(7, 30, 365 …  |  0 = hediyeyi kaldır)\nKullanıcı: ${kisaNo(uid)}`, '30');
     if (g === null) return;
     const gun = parseInt(g, 10);
     if (isNaN(gun) || gun < 0 || gun > 3650) { alert('Geçersiz gün sayısı.'); return; }
@@ -252,12 +282,19 @@ function hediyeDugmeleri() {
 }
 
 function kullanicilar() {
-  const l = suz(veri.kullanicilar);
-  $('icerik').innerHTML = `<p class="not">${l.length} cihaz. En son açanlar üstte.</p>
-    ${l.length ? `<table><tr><th>Anonim kimlik</th><th>Platform</th><th>Sürüm</th><th>İlk açılış</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th><th>Premium</th><th></th></tr>
-    ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(x.id.slice(0, 10))}…</code></td><td>${platEtiket(x.platform)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}${hediyeYazi(x)}</td><td><button class="k" data-hediye="${kacis(x.id)}">🎁 Premium</button></td></tr>`).join('')}</table>`
-    : '<div class="bos">Henüz kullanıcı yok.</div>'}`;
+  const ara = arama.trim().toLocaleUpperCase('tr'), araNo = arama.trim().toUpperCase();
+  const l = suz(veri.kullanicilar).filter((x) => !ara || kisaNo(x.id).startsWith(araNo) || adi(x.id).toLocaleUpperCase('tr').includes(ara));
+  $('icerik').innerHTML = `<div class="filtre"><input id="kAra" placeholder="Numara ya da ad ara" value="${kacis(arama)}" style="font:inherit;padding:6px 10px"><button class="k" id="kAraBtn">Ara</button>${arama ? '<button class="k" id="kAraSil">Temizle</button>' : ''}</div>
+    <p class="not">${l.length} cihaz. En son açanlar üstte.</p>
+    ${l.length ? `<table><tr><th>Kullanıcı</th><th>Platform</th><th>Sürüm</th><th>İlk açılış</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th><th>Premium</th><th></th></tr>
+    ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(kisaNo(x.id))}</code>${adi(x.id) ? `<br><b>${kacis(adi(x.id))}</b>` : ''}</td><td>${platEtiket(x.platform)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}${hediyeYazi(x)}</td><td><button class="k" data-hediye="${kacis(x.id)}">🎁 Premium</button>${veri.iletiler.some((i) => i.uid === x.id) ? ` <button class="k" data-kisi="${kacis(x.id)}">İletileri</button>` : ''}</td></tr>`).join('')}</table>`
+    : `<div class="bos">${arama ? 'Eşleşen kullanıcı yok.' : 'Henüz kullanıcı yok.'}</div>`}`;
   hediyeDugmeleri();
+  kisiDugmeleri();
+  const ara_ = () => { arama = $('kAra').value; ciz(); };
+  $('kAraBtn').onclick = ara_;
+  $('kAra').onkeydown = (e) => { if (e.key === 'Enter') ara_(); };
+  if (arama) $('kAraSil').onclick = () => { arama = ''; ciz(); };
 }
 
 const LIMIT_VARSAYILAN = { gunlukSoru: 15, haftalikDeneme: 1, haftalikTamDeneme: 0, haftalikPuan: 1, gunlukDinleme: 3, muadilYuzde: 10 };
