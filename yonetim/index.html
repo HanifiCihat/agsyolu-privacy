@@ -94,7 +94,8 @@ const $ = (id) => document.getElementById(id);
 const veri = { iletiler: [], kullanicilar: [], satinAlmalar: [], duyurular: [] };
 let sekme = 'ozet';
 
-const URUN = { basamak_premium_aylik: 'Aylık', basamak_premium_yillik: 'Yıllık' };
+// Mağaza ürün kimlikleri (eski basamak_* adları ilk denemelerden kalan kayıtlar için).
+const URUN = { agsyolu_premium_aylik: 'Aylık', agsyolu_premium_yillik: 'Yıllık', basamak_premium_aylik: 'Aylık', basamak_premium_yillik: 'Yıllık' };
 const TUR = { hata: 'Soru hatası', oneri: 'Öneri', sorun: 'Sorun', soru: 'Soru' };
 const kacis = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tarih = (t) => t?.toDate ? t.toDate().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '-';
@@ -176,7 +177,7 @@ function ozet() {
       ${kart(k.filter((x) => gunOnce(x.sonAcilis, 1)).length, 'Bugün açan')}
       ${kart(k.filter((x) => gunOnce(x.sonAcilis, 7)).length, 'Son 7 günde açan')}
       ${kart(premium.length, 'Premium kullanıcı')}
-      ${kart(premium.filter((x) => x.urun === 'basamak_premium_yillik').length + ' / ' + premium.filter((x) => x.urun === 'basamak_premium_aylik').length, 'Yıllık / aylık abone')}
+      ${kart(premium.filter((x) => URUN[x.urun] === 'Yıllık').length + ' / ' + premium.filter((x) => URUN[x.urun] === 'Aylık').length, 'Yıllık / aylık abone')}
       ${kart(s.filter((x) => gunOnce(x.tarih, 30)).length, 'Son 30 gün satın alma')}
       ${kart(TL(toplamTL(s.filter((x) => gunOnce(x.tarih, 30)))), 'Son 30 gün tutar (brüt)')}
       ${kart(i.filter((x) => x.durum === 'yeni').length, 'Bekleyen ileti')}
