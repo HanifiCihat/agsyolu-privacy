@@ -77,7 +77,7 @@
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import { getFirestore, collection, getDocs, query, orderBy, limit, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, Timestamp, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { getFirestore, collection, getDocsFromServer, query, orderBy, limit, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, Timestamp, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyCopPE86YQJ010VVyLnBVLjKF-rAnz6-_E',
@@ -132,8 +132,9 @@ function kisiDugmeleri() {
   });
 }
 
+// Doğrudan sunucudan okur: bağlantı yavaşsa boş önbelleği "0 kullanıcı" diye göstermek yerine hata verir.
 async function yukle(ad, sira) {
-  const s = await getDocs(query(collection(db, ad), orderBy(sira, 'desc'), limit(2000)));
+  const s = await getDocsFromServer(query(collection(db, ad), orderBy(sira, 'desc'), limit(2000)));
   return s.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
@@ -146,7 +147,7 @@ async function hepsiniYukle() {
     ]);
     ciz();
   } catch (e) {
-    $('icerik').innerHTML = `<div class="bos hata">Veriler okunamadı: ${kacis(e.message)}<br>Yönetici hesabıyla giriş yaptığından emin ol.</div>`;
+    $('icerik').innerHTML = `<div class="bos hata">Veriler okunamadı: ${kacis(e.message)}<br>İnternet bağlantısını kontrol edip üstteki <b>Yenile</b>'ye bas. Sürerse yönetici hesabıyla giriş yaptığından emin ol.</div>`;
   }
 }
 
