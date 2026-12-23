@@ -12,7 +12,7 @@
   header{background:var(--ana);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   header h1{font-size:1.15rem;margin:0;flex:1}
   header select,header button{font:inherit}
-  main{max-width:1100px;margin:0 auto;padding:18px}
+  main{max-width:1240px;margin:0 auto;padding:18px}
   .sekmeler{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
   .sekmeler button{border:1px solid var(--cizgi);background:var(--kart);padding:8px 14px;border-radius:20px;cursor:pointer;font:inherit}
   .sekmeler button.secili{background:var(--ana);color:#fff;border-color:var(--ana)}
@@ -119,6 +119,13 @@ function ayir(metin) {
   return { govde: g, cihaz, ad };
 }
 const adi = (uid) => veri.iletiler.filter((x) => x.uid === uid).map((x) => ayir(x.metin).ad).find(Boolean) || '';
+// Telefon modeli kullanım kaydında yok; kişinin en yeni iletisinden ya da hata kaydından okunur.
+const cihazi = (uid) => veri.iletiler.filter((x) => x.uid === uid).map((x) => ayir(x.metin).cihaz).find(Boolean) || '';
+function cihazHucresi(uid) {
+  const c = cihazi(uid), i = c.lastIndexOf(', ');
+  if (!c) return '-';
+  return i < 0 ? kacis(c) : `${kacis(c.slice(0, i))}<br><small style="color:var(--soluk)">${kacis(c.slice(i + 2))}</small>`;
+}
 
 function kisiBilgisi(uid) {
   const k = veri.kullanicilar.find((x) => x.id === uid), n = veri.iletiler.filter((x) => x.uid === uid).length, ad = adi(uid);
@@ -287,9 +294,9 @@ function kullanicilar() {
   const ara = arama.trim().toLocaleUpperCase('tr'), araNo = arama.trim().toUpperCase();
   const l = suz(veri.kullanicilar).filter((x) => !ara || kisaNo(x.id).startsWith(araNo) || adi(x.id).toLocaleUpperCase('tr').includes(ara));
   $('icerik').innerHTML = `<div class="filtre"><input id="kAra" placeholder="Numara ya da ad ara" value="${kacis(arama)}" style="font:inherit;padding:6px 10px"><button class="k" id="kAraBtn">Ara</button>${arama ? '<button class="k" id="kAraSil">Temizle</button>' : ''}</div>
-    <p class="not">${l.length} cihaz. En son açanlar üstte.</p>
-    ${l.length ? `<table><tr><th>Kullanıcı</th><th>Platform</th><th>Sürüm</th><th>İlk açılış</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th><th>Premium</th><th></th></tr>
-    ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(kisaNo(x.id))}</code>${adi(x.id) ? `<br><b>${kacis(adi(x.id))}</b>` : ''}</td><td>${platEtiket(x.platform)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}${hediyeYazi(x)}</td><td><button class="k" data-hediye="${kacis(x.id)}">🎁 Premium</button>${veri.iletiler.some((i) => i.uid === x.id) ? ` <button class="k" data-kisi="${kacis(x.id)}">İletileri</button>` : ''}</td></tr>`).join('')}</table>`
+    <p class="not">${l.length} cihaz. En son açanlar üstte. Telefon modeli, 1.3.3 ve sonrası sürümden bildirimi ya da hata kaydı gelenlerde görünür.</p>
+    ${l.length ? `<table><tr><th>Kullanıcı</th><th>Platform</th><th>Telefon</th><th>Sürüm</th><th>İlk açılış</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th><th>Premium</th><th></th></tr>
+    ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(kisaNo(x.id))}</code>${adi(x.id) ? `<br><b>${kacis(adi(x.id))}</b>` : ''}</td><td>${platEtiket(x.platform)}</td><td>${cihazHucresi(x.id)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}${hediyeYazi(x)}</td><td><button class="k" data-hediye="${kacis(x.id)}">🎁 Premium</button>${veri.iletiler.some((i) => i.uid === x.id) ? ` <button class="k" data-kisi="${kacis(x.id)}">İletileri</button>` : ''}</td></tr>`).join('')}</table>`
     : `<div class="bos">${arama ? 'Eşleşen kullanıcı yok.' : 'Henüz kullanıcı yok.'}</div>`}`;
   hediyeDugmeleri();
   kisiDugmeleri();
