@@ -320,7 +320,7 @@ function dersler() {
   const kart = (n, ad) => `<div class="kart"><div class="s">${sayi(n)}</div><div class="e">${ad}</div></div>`;
   const hucreler = (g, m) => `<td>${sayi(g)}</td><td>${sayi(m)}</td><td><b>${sayi(g + m)}</b></td>`;
   $('icerik').innerHTML = `<div class="kartlar">${kart(genel + muadil, 'Toplam soru')}${kart(genel, 'Derslerdeki soru')}${kart(muadil, 'Muadil setlerdeki soru')}</div>
-    <p class="not">Konuları görmek için derse tıkla. Sayılar ${kacis(DERSLER.tarih)} tarihli soru bankasından; uygulamada gösterilmez.</p>
+    <p class="not">Konuları görmek için derse tıkla. Sayılar ${kacis(DERSLER.tarih)} tarihli soru bankasından.</p>
     <table><tr><th>Ders</th><th>Derslerde</th><th>Muadil setlerde</th><th>Toplam</th></tr>
     ${D.map((d, i) => `<tr data-ders="${i}" tabindex="0" role="button" aria-expanded="${i === acikDers}" style="cursor:pointer"><td><b>${i === acikDers ? '▾' : '▸'} ${kacis(d.ad)}</b> <span class="etiket">${d.konular.length} konu</span></td>${hucreler(d.genel, d.muadil)}</tr>
       ${i === acikDers ? d.konular.map((k) => `<tr style="background:#fafcfc"><td style="padding-left:34px">${kacis(k[0])}</td>${hucreler(k[1], k[2])}</tr>`).join('') : ''}`).join('')}</table>`;
