@@ -119,14 +119,26 @@ function ayir(metin) {
   return { govde: g, cihaz, ad };
 }
 const adi = (uid) => veri.iletiler.filter((x) => x.uid === uid).map((x) => ayir(x.metin).ad).find(Boolean) || '';
-// Telefon modeli: yeni sürümler her gün kullanım kaydına yazar; eski sürümlerde yalnız kişinin
-// en yeni iletisinde ya da hata kaydında bulunur.
+// Telefon modeli kullanım kaydından okunur (yeni sürümler her gün yazar, panel de iletideki modeli oraya
+// kalıcı kopyalar); kayıtta yoksa kişinin en yeni iletisinden.
 const cihazi = (uid) => (veri.kullanicilar.find((x) => x.id === uid) || {}).cihaz
   || veri.iletiler.filter((x) => x.uid === uid).map((x) => ayir(x.metin).cihaz).find(Boolean) || '';
 function cihazHucresi(uid) {
   const c = cihazi(uid), i = c.lastIndexOf(', ');
   if (!c) return '-';
   return i < 0 ? kacis(c) : `${kacis(c.slice(0, i))}<br><small style="color:var(--soluk)">${kacis(c.slice(i + 2))}</small>`;
+}
+
+// İletiden gelen telefon modelini kişinin kullanım kaydına kalıcı yazar: ileti silinse de Kullanıcılar
+// listesinde kalır. Yalnız kaydında telefon olmayanlara yazılır (uygulamanın kendi yazdığı bilgi ezilmez).
+// Sunucu kuralı 'cihaz' alanına izin verir (en çok 80 karakter); kural olmadan yazmak kullanıcının günlük kaydını bozar.
+async function cihazlariKaydet() {
+  for (const k of veri.kullanicilar) {
+    if (k.cihaz) continue;
+    const c = veri.iletiler.filter((x) => x.uid === k.id).map((x) => ayir(x.metin).cihaz).find(Boolean);
+    if (!c) continue;
+    try { await updateDoc(doc(db, 'kullanicilar', k.id), { cihaz: c.slice(0, 80) }); k.cihaz = c.slice(0, 80); } catch (_) {}
+  }
 }
 
 function kisiBilgisi(uid) {
@@ -155,6 +167,7 @@ async function hepsiniYukle() {
       yukle('satin_almalar', 'tarih'), yukle('duyurular', 'tarih'),
     ]);
     ciz();
+    cihazlariKaydet();
   } catch (e) {
     $('icerik').innerHTML = `<div class="bos hata">Veriler okunamadı: ${kacis(e.message)}<br>İnternet bağlantısını kontrol edip üstteki <b>Yenile</b>'ye bas. Sürerse yönetici hesabıyla giriş yaptığından emin ol.</div>`;
   }
@@ -296,7 +309,7 @@ function kullanicilar() {
   const ara = arama.trim().toLocaleUpperCase('tr'), araNo = arama.trim().toUpperCase();
   const l = suz(veri.kullanicilar).filter((x) => !ara || kisaNo(x.id).startsWith(araNo) || adi(x.id).toLocaleUpperCase('tr').includes(ara));
   $('icerik').innerHTML = `<div class="filtre"><input id="kAra" placeholder="Numara ya da ad ara" value="${kacis(arama)}" style="font:inherit;padding:6px 10px"><button class="k" id="kAraBtn">Ara</button>${arama ? '<button class="k" id="kAraSil">Temizle</button>' : ''}</div>
-    <p class="not">${l.length} cihaz. En son açanlar üstte. Telefon modeli, kullanım kaydında telefon bilgisi gönderen yeni sürümlerde herkeste; eski sürümlerde yalnız bildirim ya da hata kaydı gönderenlerde görünür.</p>
+    <p class="not">${l.length} cihaz. En son açanlar üstte. Telefon modeli kişinin kaydında kalıcı durur, ileti silinse de gitmez. 1.3.3 ve öncesinde telefon yalnız bildirim ya da hata kaydı gönderince öğrenilir; yeni sürümler her gün kendisi yazar.</p>
     ${l.length ? `<table><tr><th>Kullanıcı</th><th>Platform</th><th>Telefon</th><th>Sürüm</th><th>İlk açılış</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th><th>Premium</th><th></th></tr>
     ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(kisaNo(x.id))}</code>${adi(x.id) ? `<br><b>${kacis(adi(x.id))}</b>` : ''}</td><td>${platEtiket(x.platform)}</td><td>${cihazHucresi(x.id)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}${hediyeYazi(x)}</td><td><button class="k" data-hediye="${kacis(x.id)}">🎁 Premium</button>${veri.iletiler.some((i) => i.uid === x.id) ? ` <button class="k" data-kisi="${kacis(x.id)}">İletileri</button>` : ''}</td></tr>`).join('')}</table>`
     : `<div class="bos">${arama ? 'Eşleşen kullanıcı yok.' : 'Henüz kullanıcı yok.'}</div>`}`;
@@ -450,6 +463,7 @@ setInterval(async () => {
     [veri.iletiler, veri.kullanicilar, veri.satinAlmalar, veri.duyurular] = await Promise.all([
       yukle('geri_bildirimler', 'tarih'), yukle('kullanicilar', 'sonAcilis'), yukle('satin_almalar', 'tarih'), yukle('duyurular', 'tarih')]);
     ciz();
+    cihazlariKaydet();
   } catch (_) {}
 }, 60000);
 $('platform').onchange = ciz;
