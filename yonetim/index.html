@@ -111,7 +111,7 @@ let sekme = 'ozet';
 // Yalnız PANEL adresiyle konuşulur; başka bir sitenin çerçevesinde sayfa hiç açılmaz.
 const PANEL = 'https://hcestudio-yonetim.web.app';
 const CERCEVE = window.parent !== window;
-let gomulu = false, gorunur = !CERCEVE;
+let tutarKapali = false, gomulu = false, gorunur = !CERCEVE;
 const yolla = (o) => { if (CERCEVE) parent.postMessage({ ags: 1, ...o }, PANEL); };
 if (CERCEVE) {
   document.documentElement.classList.add('gomulu');
@@ -123,6 +123,7 @@ if (CERCEVE) {
     const m = e.data;
     if (m.tema) document.documentElement.dataset.tema = m.tema === 'kahve' ? 'kahve' : 'yesil';
     gorunur = !!m.gorunur;
+    if (tutarKapali !== !!m.gizli) { tutarKapali = !!m.gizli; if (veri.okundu && ['ozet', 'satin'].includes(sekme)) ciz(); }
     if (Object.hasOwn(BOLUM, m.sekme) && m.sekme !== sekme) { sekme = m.sekme; if (sekme !== 'iletiler') kisi = ''; if (veri.okundu) ciz(); }
     boyYolla();
   });
@@ -164,8 +165,8 @@ const kacis = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;',
 const tarih = (t) => t?.toDate ? t.toDate().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '-';
 const gunOnce = (t, g) => t?.toDate && (Date.now() - t.toDate().getTime()) < g * 864e5;
 const plat = () => $('platform').value;
-const TL = (n) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(n || 0);
-const tutarYazi = (x) => x.tutar ? (x.para && x.para !== 'TRY' ? `${x.tutar} ${kacis(x.para)}` : TL(x.tutar)) : '-';
+const TL = (n) => tutarKapali ? '•••••' : new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(n || 0);
+const tutarYazi = (x) => tutarKapali ? '•••••' : x.tutar ? (x.para && x.para !== 'TRY' ? `${x.tutar} ${kacis(x.para)}` : TL(x.tutar)) : '-';
 const toplamTL = (l) => l.filter((x) => !x.para || x.para === 'TRY').reduce((a, x) => a + (x.tutar || 0), 0);
 const suz = (liste) => plat() ? liste.filter((x) => x.platform === plat()) : liste;
 const platEtiket = (p) => `<span class="etiket ${kacis(p)}">${p === 'ios' ? 'iOS' : p === 'android' ? 'Android' : kacis(p || '-')}</span>`;
