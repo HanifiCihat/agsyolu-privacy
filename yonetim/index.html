@@ -51,8 +51,9 @@
   tr[data-ders]{cursor:pointer}tr.konu td:first-child{padding-left:30px}
   dialog{width:min(460px,calc(100% - 24px));border:1px solid var(--cizgi);border-radius:24px;background:var(--pencere);color:var(--yazi);padding:20px;margin:0 auto;position:absolute;top:var(--ust,20vh)}
   dialog::backdrop{background:var(--perde)}dialog form{display:grid;gap:14px}dialog p{white-space:pre-wrap;overflow-wrap:anywhere}dialog .alt{display:flex;gap:8px;justify-content:flex-end}
-  .gomulu body{background:none}.gomulu header{border:0;padding:0;margin-bottom:14px;gap:8px}.gomulu header h1,.gomulu .sekmeler{display:none}.gomulu main{max-width:none;padding:0}.gomulu header .zaman{margin-right:auto}.gomulu .giris{margin:20px auto}.gomulu #panel,.gomulu .giris{padding-left:1px;padding-right:1px}.gomulu body{min-height:460px;font-size:15px}
-  @media(max-width:760px){.gomulu body{font-size:16px}
+  .gomulu body{background:none}.gomulu header{border:0;padding:0;margin-bottom:14px;gap:8px}.gomulu header h1{display:none}.gomulu main{max-width:none;padding:0}.gomulu header .zaman{margin-right:auto}.gomulu .giris{margin:20px auto}.gomulu #panel,.gomulu .giris{padding-left:1px;padding-right:1px}.gomulu body{min-height:460px;font-size:15px}
+  @media(max-width:760px){.sekmeler{gap:6px}.sekmeler button{padding:6px 11px;font-size:.92rem}
+    .gomulu body{font-size:16px}
     .kutu.tablo{padding:4px 16px}table,tbody{display:block}tr.bas{display:none}tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px 0;border-top:1px solid var(--cizgi)}tbody>tr:nth-child(2){border-top:0}
     td{display:block;border:0;padding:0;min-width:0;overflow-wrap:anywhere}td[data-b]::before{content:attr(data-b);display:block;color:var(--soluk);font-size:.8rem}td.metin,td.dugmeler,td[colspan]{grid-column:1/-1;max-width:none}td.dugmeler::before{display:none!important}
     tr.yanitSatir{border:0;padding-top:0}tr.yanitSatir td:first-child{display:none}.kartlar{grid-template-columns:repeat(2,minmax(0,1fr))}.grafik{gap:3px}
@@ -239,7 +240,7 @@ function sekmeleriCiz() {
   const yeni = suz(veri.iletiler).filter((x) => x.durum === 'yeni').length;
   const S = Object.entries(BOLUM).map(([k, a]) => [k, a + (k === 'iletiler' && yeni ? `<span class="rozet">${yeni}</span>` : '')]);
   $('sekmeler').innerHTML = S.map(([k, a]) => `<button data-s="${k}" class="${k === sekme ? 'secili' : ''}">${a}</button>`).join('');
-  $('sekmeler').querySelectorAll('button').forEach((b) => b.onclick = () => { sekme = b.dataset.s; ciz(); });
+  $('sekmeler').querySelectorAll('button').forEach((b) => b.onclick = () => bolumAc(b.dataset.s));
 }
 
 function ciz() {
