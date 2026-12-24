@@ -163,14 +163,14 @@ async function hepsiniYukle() {
 function sekmeleriCiz() {
   const yeni = suz(veri.iletiler).filter((x) => x.durum === 'yeni').length;
   const S = [['ozet', 'Özet'], ['iletiler', 'Şikâyet ve öneriler' + (yeni ? `<span class="rozet">${yeni}</span>` : '')],
-    ['satin', 'Satın almalar'], ['aboneler', 'Aboneler'], ['kullanicilar', 'Kullanıcılar'], ['duyurular', 'Duyurular'], ['limitler', 'Ücretsiz limitler'], ['bildirimler', 'Bildirimler']];
+    ['satin', 'Satın almalar'], ['aboneler', 'Aboneler'], ['kullanicilar', 'Kullanıcılar'], ['dersler', 'Dersler'], ['duyurular', 'Duyurular'], ['limitler', 'Ücretsiz limitler'], ['bildirimler', 'Bildirimler']];
   $('sekmeler').innerHTML = S.map(([k, a]) => `<button data-s="${k}" class="${k === sekme ? 'secili' : ''}">${a}</button>`).join('');
   $('sekmeler').querySelectorAll('button').forEach((b) => b.onclick = () => { sekme = b.dataset.s; ciz(); });
 }
 
 function ciz() {
   sekmeleriCiz();
-  ({ ozet, iletiler, satin, aboneler, kullanicilar, duyurular, limitler, bildirimler })[sekme]();
+  ({ ozet, iletiler, satin, aboneler, kullanicilar, dersler, duyurular, limitler, bildirimler })[sekme]();
 }
 
 function ozet() {
@@ -306,6 +306,28 @@ function kullanicilar() {
   $('kAraBtn').onclick = ara_;
   $('kAra').onkeydown = (e) => { if (e.key === 'Enter') ara_(); };
   if (arama) $('kAraSil').onclick = () => { arama = ''; ciz(); };
+}
+
+/* DERSLER: magaza/panel_dersler.py yazar */
+const DERSLER = {"tarih": "24.12.2026", "dersler": [{"ad": "Sözel Yetenek", "konular": [["Sözcük ve Cümlede Anlam", 366, 8], ["Paragraf", 565, 13], ["Sözel Mantık", 318, 9]]}, {"ad": "Sayısal Yetenek", "konular": [["Temel İşlemler", 450, 12], ["Problemler", 282, 13], ["Tablo ve Grafik Yorumlama", 150, 5]]}, {"ad": "Tarih", "konular": [["İlk Türk ve Türk-İslam Devletleri", 243, 3], ["Osmanlı Tarihi", 440, 3], ["Millî Mücadele ve Atatürk İnkılapları", 314, 5], ["Çağdaş Türk ve Dünya Tarihi", 187, 5]]}, {"ad": "Türkiye Coğrafyası", "konular": [["Fiziki Coğrafya", 505, 5], ["Beşerî Coğrafya", 334, 4], ["Ekonomik Coğrafya", 282, 5]]}, {"ad": "Eğitim Bilimleri", "konular": [["Eğitimin Temelleri", 156, 5], ["Program Geliştirme", 172, 4], ["Öğretim Yöntem ve Teknikleri", 266, 6], ["Öğretim Teknolojileri", 150, 7], ["Ölçme ve Değerlendirme", 316, 7], ["Sınıf Yönetimi", 143, 3], ["Öğrenme Psikolojisi", 357, 6], ["Gelişim Psikolojisi", 332, 7], ["Rehberlik ve Psikolojik Danışma", 186, 4], ["Türk Millî Eğitim Sistemi", 150, 3], ["Türkiye Yüzyılı Maarif Modeli", 150, 2]]}, {"ad": "Mevzuat", "konular": [["T.C. Anayasası ve İnsan Hakları", 374, 7], ["1739 s. Millî Eğitim Temel Kanunu", 149, 3], ["222 s. İlköğretim ve Eğitim Kanunu", 150, 1], ["7528 s. Öğretmenlik Mesleği Kanunu", 128, 5]]}]};
+/* DERSLER SONU */
+let acikDers = -1;
+const sayi = (n) => n.toLocaleString('tr-TR');
+function dersler() {
+  const topla = (l, i) => l.reduce((a, k) => a + k[i], 0);
+  const D = DERSLER.dersler.map((d) => ({ ...d, genel: topla(d.konular, 1), muadil: topla(d.konular, 2) }));
+  const genel = D.reduce((a, d) => a + d.genel, 0), muadil = D.reduce((a, d) => a + d.muadil, 0);
+  const kart = (n, ad) => `<div class="kart"><div class="s">${sayi(n)}</div><div class="e">${ad}</div></div>`;
+  const hucreler = (g, m) => `<td>${sayi(g)}</td><td>${sayi(m)}</td><td><b>${sayi(g + m)}</b></td>`;
+  $('icerik').innerHTML = `<div class="kartlar">${kart(genel + muadil, 'Toplam soru')}${kart(genel, 'Derslerdeki soru')}${kart(muadil, 'Muadil setlerdeki soru')}</div>
+    <p class="not">Konuları görmek için derse tıkla. Sayılar ${kacis(DERSLER.tarih)} tarihli soru bankasından; uygulamada gösterilmez.</p>
+    <table><tr><th>Ders</th><th>Derslerde</th><th>Muadil setlerde</th><th>Toplam</th></tr>
+    ${D.map((d, i) => `<tr data-ders="${i}" tabindex="0" role="button" aria-expanded="${i === acikDers}" style="cursor:pointer"><td><b>${i === acikDers ? '▾' : '▸'} ${kacis(d.ad)}</b> <span class="etiket">${d.konular.length} konu</span></td>${hucreler(d.genel, d.muadil)}</tr>
+      ${i === acikDers ? d.konular.map((k) => `<tr style="background:#fafcfc"><td style="padding-left:34px">${kacis(k[0])}</td>${hucreler(k[1], k[2])}</tr>`).join('') : ''}`).join('')}</table>`;
+  $('icerik').querySelectorAll('[data-ders]').forEach((r) => {
+    r.onclick = () => { acikDers = acikDers === +r.dataset.ders ? -1 : +r.dataset.ders; ciz(); };
+    r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.onclick(); } };
+  });
 }
 
 const LIMIT_VARSAYILAN = { gunlukSoru: 15, haftalikDeneme: 1, haftalikTamDeneme: 0, haftalikPuan: 1, gunlukDinleme: 3, muadilYuzde: 10 };
