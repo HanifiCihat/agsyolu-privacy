@@ -6,73 +6,84 @@
 <meta name="robots" content="noindex, nofollow">
 <title>AGS Yolu - Yönetim</title>
 <style>
-  :root{--ana:#0F6E78;--koyu:#0b4f57;--zemin:#f4f7f7;--kart:#fff;--yazi:#1b2b2d;--soluk:#5b6b6d;--cizgi:#e1e8e8;--kirmizi:#c0392b;--yesil:#1e8e5a;--turuncu:#d9822b}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--zemin);color:var(--yazi)}
-  header{background:var(--ana);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-  header h1{font-size:1.15rem;margin:0;flex:1}
-  header select,header button{font:inherit}
+  /* Renkler kişisel yönetim paneliyle (HCE STUDIO) aynı; panelin içinde açılınca tema oradan gelir. */
+  :root{color-scheme:dark;--zemin:#0a1d14;--kart:rgba(17,58,43,.82);--ic:rgba(183,217,177,.1);--yazi:#f4f8f0;--soluk:#cfdcc6;--cizgi:rgba(183,217,177,.24);--ana:#b7d9b1;--anaYazi:#27352a;--secili:rgba(137,172,118,.38);--kirmizi:#ffb0a6;--kirmiziZ:rgba(160,52,40,.55);--yesil:#d9f0d2;--yesilZ:rgba(40,114,51,.55);--sari:#f1e2ac;--sariZ:rgba(66,70,50,.88);--mavi:#b7d9b1;--maviZ:rgba(49,102,80,.65);--pencere:#1c3328;--perde:rgba(2,12,7,.6)}
+  :root[data-tema=kahve]{color-scheme:light;--zemin:#f1e7d9;--kart:rgba(253,249,243,.8);--ic:rgba(122,82,54,.08);--yazi:#3b2a20;--soluk:#6a4d3b;--cizgi:rgba(122,82,54,.28);--ana:#7a5236;--anaYazi:#fffaf3;--secili:rgba(200,159,122,.38);--kirmizi:#a02c1c;--kirmiziZ:#f5d7cc;--yesil:#3d5420;--yesilZ:#e1e8cd;--sari:#694500;--sariZ:#f4e0b4;--mavi:#6b4429;--maviZ:#e6d0b9;--pencere:#fbf6ef;--perde:rgba(59,42,32,.5)}
+  *{box-sizing:border-box}[hidden]{display:none!important}
+  body{margin:0;font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--zemin);color:var(--yazi)}
+  h2,h3,p{margin:0}h3{font-size:1.08rem;margin:4px 0 10px}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;min-height:42px;padding:8px 14px;border:1px solid var(--cizgi);border-radius:14px;background:var(--ic)}button:hover{border-color:var(--soluk)}
+  input,select,textarea{min-height:42px;padding:8px 10px;border:1px solid var(--cizgi);border-radius:10px;background:var(--ic)}option{background:var(--pencere)}
+  input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0 8px 0 0;flex:none;accent-color:var(--ana)}
+  :focus-visible{outline:3px solid var(--mavi);outline-offset:2px}
+  header{padding:14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--cizgi)}
+  header h1{font-size:1.25rem;margin:0;flex:1}.zaman{color:var(--soluk);font-size:.9rem}
   main{max-width:1240px;margin:0 auto;padding:18px}
-  .sekmeler{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
-  .sekmeler button{border:1px solid var(--cizgi);background:var(--kart);padding:8px 14px;border-radius:20px;cursor:pointer;font:inherit}
-  .sekmeler button.secili{background:var(--ana);color:#fff;border-color:var(--ana)}
-  .sekmeler .rozet{background:var(--kirmizi);color:#fff;border-radius:10px;padding:0 7px;font-size:.8rem;margin-left:4px}
-  .kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:18px}
-  .kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:14px}
-  .kart .s{font-size:1.8rem;font-weight:700;color:var(--koyu)}
-  .kart .e{color:var(--soluk);font-size:.9rem}
-  table{width:100%;border-collapse:collapse;background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;overflow:hidden}
-  th,td{padding:9px 10px;border-bottom:1px solid var(--cizgi);text-align:left;vertical-align:top;font-size:.93rem}
-  th{background:#eef4f4;color:var(--koyu);font-weight:600}
-  td.metin{white-space:pre-wrap;max-width:460px}
-  .etiket{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.8rem;background:#e7efef}
-  .etiket.android{background:#e3f4e8;color:#1e6b3a}.etiket.ios{background:#e6ecfa;color:#2b4a9a}
-  .etiket.yeni{background:#fde8e6;color:var(--kirmizi)}.etiket.cozuldu{background:#e3f4e8;color:var(--yesil)}
-  .etiket.hata{background:#fff1e0;color:var(--turuncu)}
-  button.k{border:1px solid var(--cizgi);background:#fff;border-radius:8px;padding:4px 9px;cursor:pointer;font:inherit;font-size:.85rem}
-  button.k.sil{color:var(--kirmizi)}
-  tr.yanitSatir td{background:#fafcfc;border-bottom:2px solid var(--cizgi)}
-  .yanit{background:#e8f3f4;border-radius:8px;padding:8px 10px;margin-bottom:6px;white-space:pre-wrap}
-  form.yanitForm{display:flex;gap:8px;align-items:flex-start}
-  form.yanitForm textarea{flex:1;font:inherit;padding:6px;border:1px solid var(--cizgi);border-radius:8px}
-  .filtre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
-  .filtre select{font:inherit;padding:4px 8px}
-  .bos{padding:30px;text-align:center;color:var(--soluk);background:var(--kart);border:1px dashed var(--cizgi);border-radius:12px}
-  .giris{max-width:420px;margin:12vh auto;text-align:center;background:var(--kart);padding:32px;border-radius:16px;border:1px solid var(--cizgi)}
-  .giris button{background:var(--ana);color:#fff;border:0;border-radius:10px;padding:12px 20px;font:inherit;cursor:pointer}
-  .hata{color:var(--kirmizi)}
-  form.duyuru{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:14px;margin-bottom:14px;display:grid;gap:8px}
-  form.duyuru input,form.duyuru textarea{font:inherit;padding:8px;border:1px solid var(--cizgi);border-radius:8px}
-  form.duyuru button{justify-self:start;background:var(--ana);color:#fff;border:0;border-radius:8px;padding:8px 16px;font:inherit;cursor:pointer}
-  .not{color:var(--soluk);font-size:.85rem;margin:6px 0 14px}
-  .grafik{display:flex;align-items:flex-end;gap:3px;height:120px;background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px 12px 26px;position:relative;margin-bottom:18px}
-  .grafik div{flex:1;background:var(--ana);border-radius:3px 3px 0 0;position:relative;min-height:2px}
-  .grafik div span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--soluk)}
-  .grafik div b{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--koyu);font-weight:600}
+  .sekmeler{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .sekmeler button.secili{background:var(--secili);font-weight:600}
+  .rozet{background:var(--kirmiziZ);color:var(--kirmizi);border-radius:10px;padding:0 7px;font-size:.86rem;font-weight:700;margin-left:6px}
+  .kartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 18px;margin-bottom:18px;padding:16px 20px;background:var(--kart);border:1px solid var(--cizgi);border-radius:24px}
+  .kart .s{font-size:1.3rem;font-weight:650;font-variant-numeric:tabular-nums}.kart .e{color:var(--soluk);font-size:.9rem}
+  .kutu,form.duyuru,.bos{background:var(--kart);border:1px solid var(--cizgi);border-radius:24px;padding:18px 20px;margin-bottom:18px}
+  .kutu.tablo{padding:6px 18px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:10px 8px;border-top:1px solid var(--cizgi);text-align:left;vertical-align:top;font-size:.93rem}
+  th{border-top:0;color:var(--soluk);font-weight:500}td small{color:var(--soluk)}
+  td.metin{white-space:pre-wrap;max-width:460px;overflow-wrap:anywhere}td.dugmeler button{margin:0 4px 4px 0}
+  .etiket{display:inline-block;padding:2px 9px;border-radius:9px;font-size:.82rem;font-weight:600;background:var(--ic);white-space:nowrap}
+  .etiket.android,.etiket.cozuldu{background:var(--yesilZ);color:var(--yesil)}.etiket.ios{background:var(--maviZ);color:var(--mavi)}
+  .etiket.yeni{background:var(--kirmiziZ);color:var(--kirmizi)}.etiket.hata{background:var(--sariZ);color:var(--sari)}
+  button.k{min-height:36px;padding:5px 11px;border-radius:12px;font-size:.9rem}button.k.sil,.hata{color:var(--kirmizi)}
+  tr.yanitSatir td{border-top:0;padding-top:0}
+  .yanit{background:var(--secili);border-radius:12px;padding:8px 12px;margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+  form.yanitForm{display:flex;gap:8px;align-items:flex-start}form.yanitForm textarea{flex:1;min-width:0}
+  .filtre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}.filtre .not{margin:0}
+  .bos{text-align:center;color:var(--soluk)}
+  .giris{max-width:420px;margin:12vh auto;text-align:center;background:var(--kart);padding:28px;border-radius:24px;border:1px solid var(--cizgi);display:grid;gap:14px}
+  .birincil,form.duyuru button{background:var(--ana);color:var(--anaYazi);border-color:var(--ana);font-weight:600}
+  form.duyuru{display:grid;gap:12px}form.duyuru button{justify-self:start}form.duyuru label.yan{display:flex;align-items:center}form.duyuru input[type=number]{width:130px}
+  .not{color:var(--soluk);font-size:.9rem;margin:0 0 16px}
+  .grafik{display:flex;align-items:flex-end;gap:6px;height:150px;padding:20px 0 24px}
+  .grafik div{flex:1;max-width:44px;margin:0 auto;background:var(--ana);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+  .grafik div span{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:.76rem;color:var(--soluk)}
+  .grafik div b{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:.8rem;font-weight:600}
+  tr[data-ders]{cursor:pointer}tr.konu td:first-child{padding-left:30px}
+  dialog{width:min(460px,calc(100% - 24px));border:1px solid var(--cizgi);border-radius:24px;background:var(--pencere);color:var(--yazi);padding:20px;margin:0 auto;position:absolute;top:var(--ust,20vh)}
+  dialog::backdrop{background:var(--perde)}dialog form{display:grid;gap:14px}dialog p{white-space:pre-wrap;overflow-wrap:anywhere}dialog .alt{display:flex;gap:8px;justify-content:flex-end}
+  .gomulu body{background:none}.gomulu header{border:0;padding:0;margin-bottom:14px;gap:8px}.gomulu header h1,.gomulu .sekmeler{display:none}.gomulu main{max-width:none;padding:0}.gomulu header .zaman{margin-right:auto}.gomulu .giris{margin:20px auto}.gomulu #panel,.gomulu .giris{padding-left:1px;padding-right:1px}.gomulu body{min-height:460px;font-size:15px}
+  @media(max-width:760px){.gomulu body{font-size:16px}
+    .kutu.tablo{padding:4px 16px}table,tbody{display:block}tr.bas{display:none}tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px 0;border-top:1px solid var(--cizgi)}tbody>tr:nth-child(2){border-top:0}
+    td{display:block;border:0;padding:0;min-width:0;overflow-wrap:anywhere}td[data-b]::before{content:attr(data-b);display:block;color:var(--soluk);font-size:.8rem}td.metin,td.dugmeler,td[colspan]{grid-column:1/-1;max-width:none}td.dugmeler::before{display:none!important}
+    tr.yanitSatir{border:0;padding-top:0}tr.yanitSatir td:first-child{display:none}.kartlar{grid-template-columns:repeat(2,minmax(0,1fr))}.grafik{gap:3px}
+    tr[data-ders] td:first-child,tr.konu td:first-child{grid-column:1/-1;padding-left:0}tr[data-ders],tr.konu{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <div id="girisEkrani" class="giris" hidden>
   <h2>AGS Yolu Yönetim</h2>
   <p>Devam etmek için yönetici Google hesabınla giriş yap.</p>
-  <button id="girisBtn">Google ile giriş yap</button>
+  <button id="girisBtn" class="birincil">Google ile giriş yap</button>
   <p id="girisHata" class="hata"></p>
 </div>
 
 <div id="panel" hidden>
 <header>
   <h1>AGS Yolu Yönetim</h1>
-  <label>Platform:
+  <label><span class="zaman">Platform</span>
     <select id="platform"><option value="">Tümü</option><option value="android">Android</option><option value="ios">iOS</option></select>
   </label>
+  <span id="zaman" class="zaman" role="status"></span>
   <button id="yenile" class="k">Yenile</button>
-  <button id="cikis" class="k">Çıkış</button>
+  <button id="cikis" class="k">AGS oturumunu kapat</button>
 </header>
 <main>
   <div class="sekmeler" id="sekmeler"></div>
   <div id="icerik"></div>
 </main>
 </div>
+
+<dialog id="soru"></dialog>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
@@ -94,8 +105,58 @@ const $ = (id) => document.getElementById(id);
 const veri = { iletiler: [], kullanicilar: [], satinAlmalar: [], duyurular: [] };
 let sekme = 'ozet';
 
+// Kişisel yönetim panelinin içinde açılınca: tema ve bölüm oradan gelir, özet rakamlar ve sayfa boyu oraya gider.
+// Yalnız PANEL adresiyle konuşulur; başka bir sitenin çerçevesinde sayfa hiç açılmaz.
+const PANEL = 'https://hcestudio-yonetim.web.app';
+const CERCEVE = window.parent !== window;
+let gomulu = false, gorunur = !CERCEVE;
+const yolla = (o) => { if (CERCEVE) parent.postMessage({ ags: 1, ...o }, PANEL); };
+if (CERCEVE) {
+  document.documentElement.classList.add('gomulu');
+  document.documentElement.dataset.tema = location.hash === '#kahve' ? 'kahve' : 'yesil';
+  document.body.style.visibility = 'hidden';
+  addEventListener('message', (e) => {
+    if (e.origin !== PANEL || e.source !== parent || e.data?.ags !== 1) return;
+    gomulu = true; document.body.style.visibility = '';
+    const m = e.data;
+    if (m.tema) document.documentElement.dataset.tema = m.tema === 'kahve' ? 'kahve' : 'yesil';
+    gorunur = !!m.gorunur;
+    if (Object.hasOwn(BOLUM, m.sekme) && m.sekme !== sekme) { sekme = m.sekme; if (sekme !== 'iletiler') kisi = ''; if (veri.okundu) ciz(); }
+    boyYolla();
+  });
+  new ResizeObserver(() => boyYolla()).observe(document.body);
+}
+let sonBoy = 0;
+function boyYolla() {
+  const d = $('soru'), b = Math.ceil(Math.max(document.body.offsetHeight, d.open ? d.offsetTop + d.offsetHeight + 16 : 0));
+  if (gomulu && b !== sonBoy) { sonBoy = b; yolla({ tur: 'boy', boy: b }); }
+}
+const bolumAc = (s) => { sekme = s; yolla({ tur: 'git', sekme: s }); ciz(); };
+function ozetYolla(giris) {
+  const k = veri.kullanicilar, s = veri.satinAlmalar.filter((x) => gunOnce(x.tarih, 30));
+  yolla({ tur: 'ozet', giris, v: giris ? { kullanici: k.length, bugun: k.filter((x) => gunOnce(x.sonAcilis, 1)).length, hafta: k.filter((x) => gunOnce(x.sonAcilis, 7)).length, yeni: k.filter((x) => gunOnce(x.ilkAcilis, 7)).length, premium: k.filter((x) => x.premium).length, ileti: veri.iletiler.filter((x) => x.durum === 'yeni').length, tutar: toplamTL(s) } : null });
+}
+
+// Tarayıcının kendi onay ve yazı kutuları çerçeve içinde çalışmaz; onların yerine sayfanın kendi penceresi.
+let tikY = 0;
+document.addEventListener('click', (e) => { tikY = (e.pageY || (document.activeElement?.getBoundingClientRect().top ?? 0) + scrollY); }, true);
+function sor(baslik, metin, { evet = 'Evet', giris, vazgec = true, tehlike } = {}) {
+  const d = $('soru');
+  d.innerHTML = `<form method="dialog"><h3>${kacis(baslik)}</h3>${metin ? `<p>${kacis(metin)}</p>` : ''}${giris === undefined ? '' : `<input id="soruGiris" type="number" min="0" max="3650" step="1" value="${kacis(giris)}" aria-label="${kacis(baslik)}" required>`}<div class="alt">${vazgec ? '<button type="button" id="soruYok">Vazgeç</button>' : ''}<button class="${tehlike ? 'hata' : 'birincil'}" value="evet">${kacis(evet)}</button></div></form>`;
+  document.documentElement.style.setProperty('--ust', `${Math.max(12, Math.round(tikY - 140))}px`);
+  return new Promise((bitti) => {
+    const kapat = (v) => { d.close(); boyYolla(); bitti(v); };
+    if (vazgec) $('soruYok').onclick = () => kapat(null);
+    d.oncancel = (e) => { e.preventDefault(); kapat(null); };
+    d.querySelector('form').onsubmit = (e) => { e.preventDefault(); kapat(giris === undefined ? true : $('soruGiris').value); };
+    d.showModal(); boyYolla();
+  });
+}
+const soyle = (metin) => gomulu ? yolla({ tur: 'bildir', metin }) : sor(metin, '', { evet: 'Tamam', vazgec: false });
+
 // Mağaza ürün kimlikleri (eski basamak_* adları ilk denemelerden kalan kayıtlar için).
 const URUN = { agsyolu_premium_aylik: 'Aylık', agsyolu_premium_yillik: 'Yıllık', basamak_premium_aylik: 'Aylık', basamak_premium_yillik: 'Yıllık' };
+const BOLUM = { ozet: 'Özet', iletiler: 'Şikâyet ve öneriler', satin: 'Satın almalar', aboneler: 'Aboneler', kullanicilar: 'Kullanıcılar', dersler: 'Dersler', duyurular: 'Duyurular', limitler: 'Ücretsiz limitler', bildirimler: 'Bildirimler' };
 const TUR = { hata: 'Soru hatası', oneri: 'Öneri', sorun: 'Sorun', soru: 'Soru' };
 const kacis = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tarih = (t) => t?.toDate ? t.toDate().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '-';
@@ -126,7 +187,7 @@ const cihazi = (uid) => (veri.kullanicilar.find((x) => x.id === uid) || {}).ciha
 function cihazHucresi(uid) {
   const c = cihazi(uid), i = c.lastIndexOf(', ');
   if (!c) return '-';
-  return i < 0 ? kacis(c) : `${kacis(c.slice(0, i))}<br><small style="color:var(--soluk)">${kacis(c.slice(i + 2))}</small>`;
+  return i < 0 ? kacis(c) : `${kacis(c.slice(0, i))}<br><small>${kacis(c.slice(i + 2))}</small>`;
 }
 
 // İletiden gelen telefon modelini kişinin kullanım kaydına kalıcı yazar: ileti silinse de Kullanıcılar
@@ -149,7 +210,7 @@ function kisiBilgisi(uid) {
 }
 function kisiDugmeleri() {
   $('icerik').querySelectorAll('[data-kisi]').forEach((b) => b.onclick = () => {
-    kisi = b.dataset.kisi; sekme = 'iletiler'; sessionStorage.setItem('durum', ''); sessionStorage.setItem('tur', ''); ciz();
+    kisi = b.dataset.kisi; sessionStorage.setItem('durum', ''); sessionStorage.setItem('tur', ''); bolumAc('iletiler');
   });
 }
 
@@ -159,6 +220,7 @@ async function yukle(ad, sira) {
   return s.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
+const okundu = () => { veri.okundu = Date.now(); $('zaman').textContent = `Son okuma ${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`; ozetYolla(true); };
 async function hepsiniYukle() {
   $('icerik').innerHTML = '<div class="bos">Yükleniyor…</div>';
   try {
@@ -166,7 +228,7 @@ async function hepsiniYukle() {
       yukle('geri_bildirimler', 'tarih'), yukle('kullanicilar', 'sonAcilis'),
       yukle('satin_almalar', 'tarih'), yukle('duyurular', 'tarih'),
     ]);
-    ciz();
+    okundu(); ciz();
     cihazlariKaydet();
   } catch (e) {
     $('icerik').innerHTML = `<div class="bos hata">Veriler okunamadı: ${kacis(e.message)}<br>İnternet bağlantısını kontrol edip üstteki <b>Yenile</b>'ye bas. Sürerse yönetici hesabıyla giriş yaptığından emin ol.</div>`;
@@ -175,8 +237,7 @@ async function hepsiniYukle() {
 
 function sekmeleriCiz() {
   const yeni = suz(veri.iletiler).filter((x) => x.durum === 'yeni').length;
-  const S = [['ozet', 'Özet'], ['iletiler', 'Şikâyet ve öneriler' + (yeni ? `<span class="rozet">${yeni}</span>` : '')],
-    ['satin', 'Satın almalar'], ['aboneler', 'Aboneler'], ['kullanicilar', 'Kullanıcılar'], ['dersler', 'Dersler'], ['duyurular', 'Duyurular'], ['limitler', 'Ücretsiz limitler'], ['bildirimler', 'Bildirimler']];
+  const S = Object.entries(BOLUM).map(([k, a]) => [k, a + (k === 'iletiler' && yeni ? `<span class="rozet">${yeni}</span>` : '')]);
   $('sekmeler').innerHTML = S.map(([k, a]) => `<button data-s="${k}" class="${k === sekme ? 'secili' : ''}">${a}</button>`).join('');
   $('sekmeler').querySelectorAll('button').forEach((b) => b.onclick = () => { sekme = b.dataset.s; ciz(); });
 }
@@ -184,6 +245,16 @@ function sekmeleriCiz() {
 function ciz() {
   sekmeleriCiz();
   ({ ozet, iletiler, satin, aboneler, kullanicilar, dersler, duyurular, limitler, bildirimler })[sekme]();
+  tabloDuzenle(); boyYolla();
+}
+
+// Tablolar bir kutunun içinde durur; telefonda her satır kart olur, sütun adları hücrelerin üstünde yazar.
+function tabloDuzenle() {
+  document.querySelectorAll('#icerik table').forEach((t) => {
+    const b = [...t.rows[0].cells].map((x) => x.textContent); t.rows[0].className = 'bas';
+    [...t.rows].slice(1).forEach((s) => { if (!s.matches('.yanitSatir')) [...s.cells].forEach((h, i) => { if (b[i]) h.dataset.b = b[i]; else h.classList.add('dugmeler'); }); });
+    const k = document.createElement('div'); k.className = 'kutu tablo'; t.replaceWith(k); k.append(t);
+  });
 }
 
 function ozet() {
@@ -206,8 +277,8 @@ function ozet() {
       ${kart(i.filter((x) => x.durum === 'yeni').length, 'Bekleyen ileti')}
       ${plat() ? '' : kart(veri.kullanicilar.filter((x) => x.platform === 'android').length + ' / ' + veri.kullanicilar.filter((x) => x.platform === 'ios').length, 'Android / iOS kullanıcı')}
     </div>
-    <h3>Son 14 günde yeni kullanıcılar</h3>
-    <div class="grafik">${yeniSay.map((n, j) => `<div style="height:${(n / enCok) * 100}%"><b>${n || ''}</b><span>${gunler[j].getDate()}</span></div>`).join('')}</div>
+    <div class="kutu"><h3>Son 14 günde yeni kullanıcılar</h3>
+    <div class="grafik">${yeniSay.map((n, j) => `<div style="height:${(n / enCok) * 100}%"><b>${n || ''}</b><span>${gunler[j].getDate()}</span></div>`).join('')}</div></div>
     <p class="not">Kullanıcı = uygulamayı en az bir kez açan cihaz (anonim). Premium bilgisi uygulamanın günde bir kez bildirdiği durumdur; kesin gelir ve iadeler için Google Play Console / App Store Connect geçerlidir.</p>`;
 }
 
@@ -231,11 +302,11 @@ function iletiler() {
         <td class="metin">${x.soruId ? `<b>Soru: ${kacis(x.soruId)}</b>\n` : ''}${kacis(ayir(x.metin).govde)}</td>
         <td>${kisiBilgisi(x.uid)}</td>
         <td>${platEtiket(x.platform)}${ayir(x.metin).cihaz ? `<br><b>${kacis(ayir(x.metin).cihaz)}</b>` : ''}<br>v${kacis(x.surum)}${x.premium ? '<br><span class="etiket">Premium</span>' : ''}</td>
-        <td>${x.durum === 'yeni' ? `<button class="k" data-coz="${x.id}">Çözüldü</button>` : `<button class="k" data-ac="${x.id}">Yeniden aç</button>`}
-            <button class="k sil" data-sil="${x.id}">Sil</button>
-            <button class="k" data-hediye="${kacis(x.uid)}">🎁 Premium</button></td></tr>
+        <td>${x.durum === 'yeni' ? `<button class="k" data-coz="${kacis(x.id)}">Çözüldü</button>` : `<button class="k" data-ac="${kacis(x.id)}">Yeniden aç</button>`}
+            <button class="k sil" data-sil="${kacis(x.id)}">Sil</button>
+            <button class="k" data-hediye="${kacis(x.uid)}">Premium ver</button></td></tr>
       <tr class="yanitSatir"><td></td><td colspan="5">${x.yanit ? `<div class="yanit"><b>Yanıtın (${tarih(x.yanitTarihi)}):</b>\n${kacis(x.yanit)}</div>` : ''}
-        <form data-yanit="${x.id}" class="yanitForm"><textarea rows="2" maxlength="1000" placeholder="${x.yanit ? 'Yanıtı güncelle…' : 'Kullanıcıya yanıt yaz (uygulamada görünür)…'}" required></textarea><button class="k">${x.yanit ? 'Güncelle' : 'Yanıt gönder'}</button></form></td></tr>`).join('')}</table>` : '<div class="bos">Bu filtrede ileti yok.</div>'}`;
+        <form data-yanit="${kacis(x.id)}" class="yanitForm"><textarea rows="2" maxlength="1000" placeholder="${x.yanit ? 'Yanıtı güncelle…' : 'Kullanıcıya yanıt yaz (uygulamada görünür)…'}" required></textarea><button class="k">${x.yanit ? 'Güncelle' : 'Yanıt gönder'}</button></form></td></tr>`).join('')}</table>` : '<div class="bos">Bu filtrede ileti yok.</div>'}`;
   $('fTur').onchange = (e) => { sessionStorage.setItem('tur', e.target.value); ciz(); };
   $('fDurum').onchange = (e) => { sessionStorage.setItem('durum', e.target.value); ciz(); };
   if (kisi) $('kisiKapat').onclick = () => { kisi = ''; ciz(); };
@@ -253,7 +324,7 @@ function iletiler() {
     veri.iletiler = await yukle('geri_bildirimler', 'tarih'); ciz();
   });
   $('icerik').querySelectorAll('[data-sil]').forEach((b) => b.onclick = async () => {
-    if (!confirm('Bu ileti kalıcı olarak silinsin mi?')) return;
+    if (!await sor('İleti silinsin mi?', 'Kalıcı olarak silinir, geri alınamaz.', { evet: 'Sil', tehlike: true })) return;
     await deleteDoc(doc(db, 'geri_bildirimler', b.dataset.sil));
     veri.iletiler = veri.iletiler.filter((x) => x.id !== b.dataset.sil); ciz();
   });
@@ -280,7 +351,7 @@ function aboneler() {
 }
 
 const hediyeBitisi = (x) => x.hediyeBitis?.toDate ? x.hediyeBitis.toDate() : null;
-const hediyeYazi = (x) => { const b = hediyeBitisi(x); return b && b > new Date() ? `<br><span class="etiket">🎁 ${b.toLocaleDateString('tr-TR')}'e kadar</span>` : ''; };
+const hediyeYazi = (x) => { const b = hediyeBitisi(x); return b && b > new Date() ? `<br><span class="etiket">Hediye, ${b.toLocaleDateString('tr-TR')}'e kadar</span>` : ''; };
 
 // Premium hediye: bitiş = (varsa süren hediye bitişi, yoksa şimdi) + gün. 0 yazılırsa hediye kaldırılır.
 function hediyeDugmeleri() {
@@ -288,30 +359,30 @@ function hediyeDugmeleri() {
     const uid = b.dataset.hediye;
     if (!uid) return;
     const kayit = veri.kullanicilar.find((k) => k.id === uid);
-    if (!kayit) { alert('Bu kimliğin kullanıcı kaydı yok (uygulama henüz günlük kaydı göndermemiş olabilir). Birkaç dakika sonra tekrar dene.'); return; }
-    const g = prompt(`Kaç gün Premium hediye edilsin?\n(7, 30, 365 …  |  0 = hediyeyi kaldır)\nKullanıcı: ${kisaNo(uid)}`, '30');
+    if (!kayit) { soyle('Bu kişinin kullanım kaydı henüz yok. Birkaç dakika sonra tekrar dene.'); return; }
+    const g = await sor('Kaç gün Premium hediye edilsin?', `Kullanıcı: ${adi(uid) || kisaNo(uid)}\n0 yazarsan hediye kaldırılır.`, { evet: 'Uygula', giris: '30' });
     if (g === null) return;
     const gun = parseInt(g, 10);
-    if (isNaN(gun) || gun < 0 || gun > 3650) { alert('Geçersiz gün sayısı.'); return; }
+    if (isNaN(gun) || gun < 0 || gun > 3650) { soyle('Geçersiz gün sayısı.'); return; }
     const mevcut = hediyeBitisi(kayit);
     const bas = mevcut && mevcut > new Date() ? mevcut : new Date();
     try {
       if (gun === 0) await updateDoc(doc(db, 'kullanicilar', uid), { hediyeBitis: null });
       else await updateDoc(doc(db, 'kullanicilar', uid), { hediyeBitis: Timestamp.fromDate(new Date(bas.getTime() + gun * 864e5)) });
       veri.kullanicilar = await yukle('kullanicilar', 'sonAcilis');
-      alert(gun === 0 ? 'Hediye kaldırıldı.' : `${gun} gün Premium tanımlandı. Kullanıcı uygulamayı bir sonraki açışında görür.`);
+      soyle(gun === 0 ? 'Hediye kaldırıldı.' : `${gun} gün Premium tanımlandı. Kullanıcı uygulamayı bir sonraki açışında görür.`);
       ciz();
-    } catch (e) { alert('Yapılamadı: ' + e.message); }
+    } catch (e) { soyle('Yapılamadı: ' + e.message); }
   });
 }
 
 function kullanicilar() {
   const ara = arama.trim().toLocaleUpperCase('tr'), araNo = arama.trim().toUpperCase();
   const l = suz(veri.kullanicilar).filter((x) => !ara || kisaNo(x.id).startsWith(araNo) || adi(x.id).toLocaleUpperCase('tr').includes(ara));
-  $('icerik').innerHTML = `<div class="filtre"><input id="kAra" placeholder="Numara ya da ad ara" value="${kacis(arama)}" style="font:inherit;padding:6px 10px"><button class="k" id="kAraBtn">Ara</button>${arama ? '<button class="k" id="kAraSil">Temizle</button>' : ''}</div>
+  $('icerik').innerHTML = `<div class="filtre"><input id="kAra" placeholder="Numara ya da ad ara" value="${kacis(arama)}"><button class="k" id="kAraBtn">Ara</button>${arama ? '<button class="k" id="kAraSil">Temizle</button>' : ''}</div>
     <p class="not">${l.length} cihaz. En son açanlar üstte. Telefon modeli kişinin kaydında kalıcı durur, ileti silinse de gitmez. 1.3.3 ve öncesinde telefon yalnız bildirim ya da hata kaydı gönderince öğrenilir; yeni sürümler her gün kendisi yazar.</p>
     ${l.length ? `<table><tr><th>Kullanıcı</th><th>Platform</th><th>Telefon</th><th>Sürüm</th><th>İlk açılış</th><th>Son açılış</th><th>Çözülen</th><th>Seri</th><th>Premium</th><th></th></tr>
-    ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(kisaNo(x.id))}</code>${adi(x.id) ? `<br><b>${kacis(adi(x.id))}</b>` : ''}</td><td>${platEtiket(x.platform)}</td><td>${cihazHucresi(x.id)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}${hediyeYazi(x)}</td><td><button class="k" data-hediye="${kacis(x.id)}">🎁 Premium</button>${veri.iletiler.some((i) => i.uid === x.id) ? ` <button class="k" data-kisi="${kacis(x.id)}">İletileri</button>` : ''}</td></tr>`).join('')}</table>`
+    ${l.slice(0, 500).map((x) => `<tr><td><code>${kacis(kisaNo(x.id))}</code>${adi(x.id) ? `<br><b>${kacis(adi(x.id))}</b>` : ''}</td><td>${platEtiket(x.platform)}</td><td>${cihazHucresi(x.id)}</td><td>v${kacis(x.surum)}</td><td>${tarih(x.ilkAcilis)}</td><td>${tarih(x.sonAcilis)}</td><td>${x.cozulen ?? 0}</td><td>${x.seri ?? 0}</td><td>${x.premium ? (URUN[x.urun] || 'Evet') : '-'}${hediyeYazi(x)}</td><td><button class="k" data-hediye="${kacis(x.id)}">Premium ver</button>${veri.iletiler.some((i) => i.uid === x.id) ? ` <button class="k" data-kisi="${kacis(x.id)}">İletileri</button>` : ''}</td></tr>`).join('')}</table>`
     : `<div class="bos">${arama ? 'Eşleşen kullanıcı yok.' : 'Henüz kullanıcı yok.'}</div>`}`;
   hediyeDugmeleri();
   kisiDugmeleri();
@@ -335,8 +406,8 @@ function dersler() {
   $('icerik').innerHTML = `<div class="kartlar">${kart(genel + muadil, 'Toplam soru')}${kart(genel, 'Derslerdeki soru')}${kart(muadil, 'Muadil setlerdeki soru')}</div>
     <p class="not">Konuları görmek için derse tıkla. Sayılar ${kacis(DERSLER.tarih)} tarihli soru bankasından.</p>
     <table><tr><th>Ders</th><th>Derslerde</th><th>Muadil setlerde</th><th>Toplam</th></tr>
-    ${D.map((d, i) => `<tr data-ders="${i}" tabindex="0" role="button" aria-expanded="${i === acikDers}" style="cursor:pointer"><td><b>${i === acikDers ? '▾' : '▸'} ${kacis(d.ad)}</b> <span class="etiket">${d.konular.length} konu</span></td>${hucreler(d.genel, d.muadil)}</tr>
-      ${i === acikDers ? d.konular.map((k) => `<tr style="background:#fafcfc"><td style="padding-left:34px">${kacis(k[0])}</td>${hucreler(k[1], k[2])}</tr>`).join('') : ''}`).join('')}</table>`;
+    ${D.map((d, i) => `<tr data-ders="${i}" tabindex="0" role="button" aria-expanded="${i === acikDers}"><td><b>${i === acikDers ? '▾' : '▸'} ${kacis(d.ad)}</b> <span class="etiket">${d.konular.length} konu</span></td>${hucreler(d.genel, d.muadil)}</tr>
+      ${i === acikDers ? d.konular.map((k) => `<tr class="konu"><td>${kacis(k[0])}</td>${hucreler(k[1], k[2])}</tr>`).join('') : ''}`).join('')}</table>`;
   $('icerik').querySelectorAll('[data-ders]').forEach((r) => {
     r.onclick = () => { acikDers = acikDers === +r.dataset.ders ? -1 : +r.dataset.ders; ciz(); };
     r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.onclick(); } };
@@ -349,6 +420,7 @@ const LIMIT_AD = { gunlukSoru: 'Günlük ücretsiz soru', haftalikDeneme: 'Hafta
 async function limitler() {
   $('icerik').innerHTML = '<div class="bos">Yükleniyor…</div>';
   const s = await getDoc(doc(db, 'ayarlar', 'limitler'));
+  if (sekme !== 'limitler') return; // beklerken başka bölüme geçilmiş
   const m = { ...LIMIT_VARSAYILAN, ...(s.exists() ? s.data() : {}) };
   $('icerik').innerHTML = `
     <form class="duyuru" id="lForm">
@@ -358,19 +430,20 @@ async function limitler() {
       <button>Kaydet ve herkese uygula</button>
       <span class="not" style="margin:0">Ayar yapılmamışsa uygulamadaki varsayılanlar: ${Object.entries(LIMIT_VARSAYILAN).map(([k, v]) => `${LIMIT_AD[k].toLowerCase()} ${v}`).join(', ')}.</span>
     </form>`;
+  boyYolla();
   $('lForm').onsubmit = async (e) => {
     e.preventDefault();
     const y = { guncelleme: serverTimestamp() };
     for (const k of Object.keys(LIMIT_VARSAYILAN)) {
       const n = Number($('l_' + k).value);
       const ust = k === 'muadilYuzde' ? 100 : 1000;
-      if (!Number.isInteger(n) || n < 0 || n > ust) { alert(LIMIT_AD[k] + ` için 0-${ust} arası tam sayı gir.`); return; }
+      if (!Number.isInteger(n) || n < 0 || n > ust) { soyle(LIMIT_AD[k] + ` için 0-${ust} arası tam sayı gir.`); return; }
       y[k] = n;
     }
     const ozet = Object.keys(LIMIT_VARSAYILAN).map((k) => `${LIMIT_AD[k]}: ${y[k]}`).join('\n');
-    if (!confirm('Bu değerler tüm kullanıcılara uygulansın mı?\n\n' + ozet)) return;
-    try { await setDoc(doc(db, 'ayarlar', 'limitler'), y); alert('Kaydedildi. Kullanıcılar uygulamayı açtıklarında yeni değeri alacak.'); }
-    catch (er) { alert('Kaydedilemedi: ' + er.message); }
+    if (!await sor('Bu değerler tüm kullanıcılara uygulansın mı?', ozet, { evet: 'Uygula' })) return;
+    try { await setDoc(doc(db, 'ayarlar', 'limitler'), y); soyle('Kaydedildi. Kullanıcılar uygulamayı açınca yeni değeri alır.'); }
+    catch (er) { soyle('Kaydedilemedi: ' + er.message); }
   };
 }
 
@@ -381,6 +454,7 @@ const BILDIRIM_AD = { gunluk: 'Günlük hatırlatma (seçilen saatte)', seriUyar
 async function bildirimler() {
   $('icerik').innerHTML = '<div class="bos">Yükleniyor…</div>';
   const s = await getDoc(doc(db, 'ayarlar', 'bildirim'));
+  if (sekme !== 'bildirimler') return;
   const m = { kapali: 0, gunlukSinir: 3, ...Object.fromEntries(Object.keys(BILDIRIM_AD).map((k) => [k, 1])), ...(s.exists() ? s.data() : {}) };
   const k = suz(veri.kullanicilar), bilgili = k.filter((x) => typeof x.bildirimIzni === 'boolean');
   const yuzde = (n) => bilgili.length ? `%${Math.round((n / bilgili.length) * 100)} (${n})` : '-';
@@ -404,21 +478,22 @@ async function bildirimler() {
     <form class="duyuru" id="bForm">
       <b>Bildirim ayarları</b>
       <span class="not" style="margin:0">Kaydedince tüm kullanıcılar uygulamayı açtıklarında ya da arka plandan döndüklerinde yeni ayarı alır ve bildirimlerini yeniden kurar. Güncelleme gerekmez. Uygulamayı hiç açmayan biri, önceden kurulmuş (en fazla 2 haftalık) bildirimleri almaya devam eder.</span>
-      <label><input type="checkbox" id="b_kapali" ${m.kapali ? 'checked' : ''}> <b>TÜM bildirimleri kapat</b> (acil durum düğmesi)</label>
+      <label class="yan"><input type="checkbox" id="b_kapali" ${m.kapali ? 'checked' : ''}> <b>TÜM bildirimleri kapat</b> (acil durum düğmesi)</label>
       <label>Günde en fazla bildirim (1-10)<br><input type="number" min="1" max="10" step="1" id="b_gunlukSinir" value="${m.gunlukSinir}" required></label>
-      ${Object.keys(BILDIRIM_AD).map((x) => `<label><input type="checkbox" id="b_${x}" ${m[x] ? 'checked' : ''}> ${BILDIRIM_AD[x]}</label>`).join('')}
+      ${Object.keys(BILDIRIM_AD).map((x) => `<label class="yan"><input type="checkbox" id="b_${x}" ${m[x] ? 'checked' : ''}> ${BILDIRIM_AD[x]}</label>`).join('')}
       <button>Kaydet ve herkese uygula</button>
     </form>`;
+  boyYolla();
   $('bForm').onsubmit = async (e) => {
     e.preventDefault();
     const n = Number($('b_gunlukSinir').value);
-    if (!Number.isInteger(n) || n < 1 || n > 10) { alert('Günlük sınır 1-10 arası tam sayı olmalı.'); return; }
+    if (!Number.isInteger(n) || n < 1 || n > 10) { soyle('Günlük sınır 1-10 arası tam sayı olmalı.'); return; }
     const y = { guncelleme: serverTimestamp(), kapali: $('b_kapali').checked ? 1 : 0, gunlukSinir: n };
     for (const x of Object.keys(BILDIRIM_AD)) y[x] = $('b_' + x).checked ? 1 : 0;
     const kapat = Object.keys(BILDIRIM_AD).filter((x) => !y[x]).map((x) => BILDIRIM_AD[x]);
-    if (!confirm('Bu ayarlar tüm kullanıcılara uygulansın mı?\n\n' + (y.kapali ? 'TÜM BİLDİRİMLER KAPALI olacak.\n' : `Günde en fazla ${n} bildirim.\n`) + (kapat.length ? 'Kapatılan türler:\n- ' + kapat.join('\n- ') : 'Tüm türler açık.'))) return;
-    try { await setDoc(doc(db, 'ayarlar', 'bildirim'), y); alert('Kaydedildi. Kullanıcılar uygulamayı açtıklarında yeni ayarı alacak.'); }
-    catch (er) { alert('Kaydedilemedi: ' + er.message); }
+    if (!await sor('Bu ayarlar tüm kullanıcılara uygulansın mı?', (y.kapali ? 'TÜM BİLDİRİMLER KAPALI olacak.\n' : `Günde en fazla ${n} bildirim.\n`) + (kapat.length ? 'Kapatılan türler:\n- ' + kapat.join('\n- ') : 'Tüm türler açık.'), { evet: 'Uygula' })) return;
+    try { await setDoc(doc(db, 'ayarlar', 'bildirim'), y); soyle('Kaydedildi. Kullanıcılar uygulamayı açınca yeni ayarı alır.'); }
+    catch (er) { soyle('Kaydedilemedi: ' + er.message); }
   };
 }
 
@@ -434,11 +509,11 @@ function duyurular() {
     ${veri.duyurular.length ? `<table><tr><th>Tarih</th><th>Başlık</th><th>Metin</th><th>Durum</th><th></th></tr>
     ${veri.duyurular.map((x) => `<tr><td>${tarih(x.tarih)}</td><td>${kacis(x.baslik)}</td><td class="metin">${kacis(x.metin)}</td>
       <td>${x.aktif === false ? 'Kapalı' : 'Yayında'}</td>
-      <td>${x.aktif === false ? '' : `<button class="k" data-kapat="${x.id}">Kapat</button>`}</td></tr>`).join('')}</table>` : '<div class="bos">Henüz duyuru yok.</div>'}`;
+      <td>${x.aktif === false ? '' : `<button class="k" data-kapat="${kacis(x.id)}">Kapat</button>`}</td></tr>`).join('')}</table>` : '<div class="bos">Henüz duyuru yok.</div>'}`;
   $('dForm').onsubmit = async (e) => {
     e.preventDefault();
     const baslik = $('dBaslik').value.trim(), metin = $('dMetin').value.trim();
-    if (!baslik || !metin || !confirm(`"${baslik}" duyurusu tüm kullanıcılara gösterilsin mi?`)) return;
+    if (!baslik || !metin || !await sor('Duyuru tüm kullanıcılara gösterilsin mi?', `${baslik}\n\n${metin}`, { evet: 'Yayınla' })) return;
     await addDoc(collection(db, 'duyurular'), { baslik, metin, aktif: true, tarih: serverTimestamp() });
     veri.duyurular = await yukle('duyurular', 'tarih'); ciz();
   };
@@ -455,14 +530,15 @@ $('girisBtn').onclick = async () => {
 };
 $('cikis').onclick = () => signOut(auth);
 $('yenile').onclick = hepsiniYukle;
-// Panel açıkken 60 saniyede bir yeni veriyi sessizce çeker (yanıt yazarken kutuyu bozmamak için yazı varsa atlar).
+// Bölüm ekrandayken 60 saniyede, arka plandayken 10 dakikada bir yeni veriyi sessizce çeker.
+// Yazı yazılıyorsa ya da pencere açıksa ekran yenilenmez, yalnız veri güncellenir.
 setInterval(async () => {
-  if (document.hidden || !auth.currentUser) return;
-  if ([...document.querySelectorAll('textarea,input')].some((e) => e.value && e.id !== 'platform')) return;
+  if (document.hidden || !auth.currentUser || Date.now() - (veri.okundu || 0) < (gorunur ? 55e3 : 595e3)) return;
   try {
     [veri.iletiler, veri.kullanicilar, veri.satinAlmalar, veri.duyurular] = await Promise.all([
       yukle('geri_bildirimler', 'tarih'), yukle('kullanicilar', 'sonAcilis'), yukle('satin_almalar', 'tarih'), yukle('duyurular', 'tarih')]);
-    ciz();
+    okundu();
+    if (!$('soru').open && !document.activeElement?.matches('#icerik input,#icerik textarea,#icerik select') && ![...document.querySelectorAll('#icerik textarea,#icerik input')].some((e) => e.value)) ciz();
     cihazlariKaydet();
   } catch (_) {}
 }, 60000);
@@ -470,8 +546,9 @@ $('platform').onchange = ciz;
 onAuthStateChanged(auth, (k) => {
   $('girisEkrani').hidden = !!k;
   $('panel').hidden = !k;
-  if (k) hepsiniYukle();
+  if (k) hepsiniYukle(); else { Object.assign(veri, { iletiler: [], kullanicilar: [], satinAlmalar: [], duyurular: [], okundu: 0 }); $('icerik').innerHTML = ''; ozetYolla(false); }
 });
+yolla({ tur: 'hazir' });
 </script>
 </body>
 </html>
