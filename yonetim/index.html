@@ -39,6 +39,8 @@
   tr.yanitSatir td{border-top:0;padding-top:0}
   .yanit{background:var(--secili);border-radius:12px;padding:8px 12px;margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere}
   form.yanitForm{display:flex;gap:8px;align-items:flex-start}form.yanitForm textarea{flex:1;min-width:0}
+  .yanit.bekleyen{background:none;border:1px dashed var(--cizgi)}.yanitDurum{margin:0 0 8px;font-size:.9rem}.yanitDurum button{margin:0 0 4px 6px}
+  .yanitDugme{display:grid;gap:4px;justify-items:end}.sayac{color:var(--soluk);font-size:.78rem;font-variant-numeric:tabular-nums}.yanitAlt{margin-top:6px}.yanitAlt button{margin:0 6px 4px 0}
   .filtre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}.filtre .not{margin:0}
   .bos{text-align:center;color:var(--soluk)}
   .giris{max-width:420px;margin:12vh auto;text-align:center;background:var(--kart);padding:28px;border-radius:24px;border:1px solid var(--cizgi);display:grid;gap:14px}
@@ -233,7 +235,7 @@ async function hepsiniYukle() {
       yukle('satin_almalar', 'tarih'), yukle('duyurular', 'tarih'),
     ]);
     okundu(); ciz();
-    cihazlariKaydet(); magazaCek();
+    cihazlariKaydet(); magazaCek(); magazaVeriCek();
   } catch (e) {
     $('icerik').innerHTML = `<div class="bos hata">Veriler okunamadı: ${kacis(e.message)}<br>İnternet bağlantısını kontrol edip üstteki <b>Yenile</b>'ye bas. Sürerse yönetici hesabıyla giriş yaptığından emin ol.</div>`;
   }
@@ -419,12 +421,21 @@ function dersler() {
   });
 }
 
-/* MAĞAZA YORUMLARI: Apple'ın herkese açık puan bilgisi ve yorum akışı (giriş gerekmez, yalnız Türkiye mağazası). */
+/* MAĞAZA YORUMLARI
+   Puan ve Türkiye yorum akışı: Apple'ın herkese açık adresleri (giriş gerekmez).
+   Bütün ülkelerin yorumları ve yanıtları: GitHub'daki yorum botu (agsyolu deposu, magaza/magaza_yorum_botu.py)
+   saatte bir App Store Connect'ten magaza_yorumlari'na eşitler. Panelde yazılan yanıt magaza_yanitlari/{yorum no}
+   belgesine gider; bot onu Apple'a iletir, sonucu aynı belgeye yazar. Botun son çalışması: magaza_durum/bot. */
 const APPLE_ID = '6849242827';
 const ASC_YORUM = `https://appstoreconnect.apple.com/apps/${APPLE_ID}/distribution/ratings/ios`;
 const PLAY_YORUM = 'https://play.google.com/console/developers';
-const magaza = { puan: null, yorumlar: [], hata: '', zaman: 0 };
+const YANIT_SINIR = 5970; // Apple'ın yanıt uzunluğu sınırı
+const BOT_SAAT = 'her saat başını 17 geçe (gece yalnız 02.17 ve 05.17)';
+const ULKE = { TUR: 'Türkiye', USA: 'ABD', DEU: 'Almanya', GBR: 'Birleşik Krallık', NLD: 'Hollanda', FRA: 'Fransa', AUT: 'Avusturya', BEL: 'Belçika', CHE: 'İsviçre', AZE: 'Azerbaycan', CYP: 'Kıbrıs', BGR: 'Bulgaristan' };
+const magaza = { puan: null, rss: [], hata: '', zaman: 0, rssHazir: false, asc: [], yanitlar: {}, bot: null, fsZaman: 0, fsHazir: false, fsHata: '' };
 const etiketDeger = (o) => o?.label ?? '';
+const noktasiz = (s) => String(s || '').replace(/[.\s]+$/, '');
+const ms = (t) => !t ? 0 : typeof t === 'number' ? t : t.toMillis ? t.toMillis() : (Date.parse(t) || 0);
 async function magazaCek(zorla) {
   if (!zorla && Date.now() - magaza.zaman < 10 * 60e3) return; // Apple'ı 10 dakikada birden sık yorma
   magaza.zaman = Date.now();
@@ -437,46 +448,138 @@ async function magazaCek(zorla) {
     magaza.puan = { ort: a.averageUserRating || 0, sayi: a.userRatingCount || 0, surumOrt: a.averageUserRatingForCurrentVersion || 0, surumSayi: a.userRatingCountForCurrentVersion || 0, surum: a.version || '', yayin: a.currentVersionReleaseDate || '' };
     let e = y.feed?.entry || [];
     if (!Array.isArray(e)) e = [e];
-    magaza.yorumlar = e.filter((x) => x['im:rating']).map((x) => ({
+    magaza.rss = e.filter((x) => x['im:rating']).map((x) => ({
       id: etiketDeger(x.id), ad: etiketDeger(x.author?.name), profil: etiketDeger(x.author?.uri), yildiz: +etiketDeger(x['im:rating']) || 0,
       baslik: etiketDeger(x.title), metin: etiketDeger(x.content), surum: etiketDeger(x['im:version']), tarih: etiketDeger(x.updated),
       oy: +etiketDeger(x['im:voteCount']) || 0, faydali: +etiketDeger(x['im:voteSum']) || 0,
     }));
     magaza.hata = '';
   } catch (er) { magaza.hata = er.message || 'bağlantı yok'; }
-  if (veri.okundu) { sekmeleriCiz(); if (sekme === 'yorumlar') yorumlar(); }
+  magaza.rssHazir = true;
+  magazaYenile();
 }
-const gorulenYorum = () => localStorage.getItem('agsGorulenYorum') || '';
-const yeniYorum = () => magaza.yorumlar.filter((x) => x.tarih > gorulenYorum()).length;
+// Botun eşitlediği yorumlar, bekleyen yanıtlar ve botun son çalışması (yalnız yönetici okuyabilir).
+async function magazaVeriCek(zorla) {
+  if (!zorla && sekme !== 'yorumlar' && Date.now() - magaza.fsZaman < 10 * 60e3) return;
+  magaza.fsZaman = Date.now();
+  try {
+    const [y, c, b] = await Promise.all([yukle('magaza_yorumlari', 'tarih'), getDocsFromServer(collection(db, 'magaza_yanitlari')), getDoc(doc(db, 'magaza_durum', 'bot'))]);
+    magaza.asc = y;
+    magaza.yanitlar = Object.fromEntries(c.docs.map((d) => [d.id, d.data()]));
+    magaza.bot = b.exists() ? b.data() : null;
+    magaza.fsHata = '';
+  } catch (er) { magaza.fsHata = er.message || 'bağlantı yok'; }
+  magaza.fsHazir = true;
+  magazaYenile();
+}
+function magazaYenile() {
+  if (!veri.okundu) return;
+  if (sekme === 'yorumlar' && !yaziliyor()) ciz(); else sekmeleriCiz();
+}
+const gorulen = () => { const g = localStorage.getItem('agsGorulenYorum') || ''; return /^\d+$/.test(g) ? +g : (Date.parse(g) || 0); };
+// Botun yorumları (bütün ülkeler, yanıtlarıyla) + Apple'ın Türkiye listesinden sürüm, profil ve oylar (ad + başlıkla eşlenir).
+// Bot henüz eşitlemediyse yorum yalnız Türkiye listesinden gelir; o zaman panelden yanıtlanamaz.
+function yorumListesi() {
+  const rss = magaza.rss.map((x) => ({ ...x, ms: ms(x.tarih), ulke: 'TUR' })), eslesen = new Set();
+  const asc = magaza.asc.map((x) => {
+    const r = rss.find((z) => !eslesen.has(z) && z.ad === x.yazan && z.baslik === x.baslik);
+    if (r) eslesen.add(r);
+    return { id: x.id, asc: true, ad: x.yazan || '', baslik: x.baslik || '', metin: x.metin || '', yildiz: x.puan || 0, ulke: x.ulke || '', ms: ms(x.tarih),
+      yanit: x.yanit || '', yanitDurum: x.yanitDurum || '', yanitMs: ms(x.yanitTarih), surum: r?.surum || '', profil: r?.profil || '', oy: r?.oy || 0, faydali: r?.faydali || 0 };
+  });
+  return [...asc, ...rss.filter((z) => !eslesen.has(z))].sort((a, b) => b.ms - a.ms);
+}
+const yeniYorum = () => { const g = gorulen(); return yorumListesi().filter((x) => x.ms > g).length; };
 const yildizlar = (n) => `<span class="yildiz" aria-label="${n} yıldız">${'★'.repeat(Math.round(n))}${'☆'.repeat(5 - Math.round(n))}</span>`;
 const isoTarih = (t) => t ? new Date(t).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+function botSatiri() {
+  if (magaza.fsHata) return `<div class="bos hata">Yorum botunun kayıtları okunamadı: ${kacis(noktasiz(magaza.fsHata))}. Biraz sonra <b>Yenile</b>'ye bas.</div>`;
+  const b = magaza.bot;
+  if (!b) return magaza.fsHazir ? '<div class="bos">Yorum botu henüz hiç çalışmadı; ilk çalışmasından sonra yorumlar burada yanıtlanabilir.</div>' : '';
+  const son = ms(b.son);
+  if (b.sonuc === 'hata') return `<div class="bos hata" style="text-align:left">Yorum botu son çalışmasında (${isoTarih(son)}) hata verdi: ${kacis(b.mesaj || '')}<br>Yazdığın yanıtlar sırada bekler; sorun düzelince kendiliğinden gönderilir.</div>`;
+  if (Date.now() - son > 4.5 * 3600e3) return `<div class="bos hata" style="text-align:left">Yorum botu ${isoTarih(son)} tarihinden beri çalışmadı. GitHub'da agsyolu deposunun Actions &gt; Mağaza yorumları bölümüne bakılmalı.</div>`;
+  return '';
+}
+function yanitAlani(x) {
+  if (!x.asc) return `<p class="yanitDurum">Bu yorum, yorum botu eşitleyince burada yanıtlanabilir (en geç 1 saat). Hemen yanıtlamak istersen <a href="${ASC_YORUM}" target="_blank" rel="noopener">App Store Connect</a>.</p>`;
+  const y = magaza.yanitlar[x.id] || {}, id = kacis(x.id);
+  const vazgec = `<button class="k" data-iptal="${id}">Vazgeç</button>`;
+  const durum = y.durum === 'bekliyor' ? `<span class="etiket">Sırada</span> En geç 1 saat içinde Apple'a gönderilecek. ${vazgec}`
+    : y.durum === 'sil' ? `<span class="etiket">Sırada</span> Yanıtın en geç 1 saat içinde App Store'dan kaldırılacak. ${vazgec}`
+    : y.durum === 'hata' ? `<span class="etiket hata">Gönderilemedi</span> ${kacis(y.hata || '')} <button class="k" data-tekrar="${id}">Tekrar dene</button><button class="k" data-iptal="${id}">Kapat</button>`
+    : x.yanit && x.yanitDurum === 'PUBLISHED' ? '<span class="etiket cozuldu">Yayında</span> App Store\'da görünüyor.'
+    : x.yanit ? '<span class="etiket">Apple\'da</span> Apple\'a iletildi; App Store\'da görünmesi 24 saati bulabilir.'
+    : y.durum === 'silindi' ? 'Yanıtın App Store\'dan kaldırıldı.' : '';
+  const bekleyen = ['bekliyor', 'hata'].includes(y.durum) && y.metin && y.metin !== x.yanit ? y.metin : '';
+  return `${x.yanit ? `<div class="yanit"><b>Yanıtın${x.yanitMs ? ` (${isoTarih(x.yanitMs)})` : ''}:</b>\n${kacis(x.yanit)}</div>` : ''}${bekleyen ? `<div class="yanit bekleyen"><b>${x.yanit ? 'Yerine geçecek yanıt' : 'Gönderilecek yanıt'}:</b>\n${kacis(bekleyen)}</div>` : ''}${durum ? `<p class="yanitDurum">${durum}</p>` : ''}
+    <form data-myanit="${id}" class="yanitForm"><textarea rows="2" maxlength="${YANIT_SINIR}" placeholder="${x.yanit ? 'Yeni yanıt yaz (eskisinin yerine geçer)…' : 'Yanıt yaz (App Store\'da herkese açık görünür)…'}" aria-label="Yanıt" required></textarea>
+      <div class="yanitDugme"><button class="k birincil">${x.yanit ? 'Güncelle' : 'Yanıtla'}</button><span class="sayac">0/${YANIT_SINIR}</span></div></form>
+    ${x.yanit && y.durum !== 'sil' ? `<div class="yanitAlt"><button class="k" data-duzenle="${id}">Yanıtı düzenle</button><button class="k sil" data-kaldir="${id}">Yanıtı kaldır</button></div>` : ''}`;
+}
 function yorumlar() {
-  if (!magaza.zaman) { $('icerik').innerHTML = '<div class="bos">Yükleniyor…</div>'; magazaCek(true); return; }
-  const p = magaza.puan, Y = magaza.yorumlar, onceki = gorulenYorum();
+  if (!magaza.zaman) magazaCek(true);
+  if (!magaza.fsZaman) magazaVeriCek(true);
+  if (!magaza.rssHazir && !magaza.fsHazir) { $('icerik').innerHTML = '<div class="bos">Yükleniyor…</div>'; return; }
+  const p = magaza.puan, L = yorumListesi(), onceki = gorulen();
   const kart = (s, ad) => `<div class="kart"><div class="s">${s}</div><div class="e">${ad}</div></div>`;
-  const dagilim = [5, 4, 3, 2, 1].map((n) => `${n}★ ${Y.filter((x) => x.yildiz === n).length}`).join(' · ');
+  const dagilim = [5, 4, 3, 2, 1].map((n) => `${n}★ ${L.filter((x) => x.yildiz === n).length}`).join(' · ');
+  const yanitsiz = L.filter((x) => x.asc && !x.yanit && magaza.yanitlar[x.id]?.durum !== 'bekliyor').length;
+  const son = magaza.bot ? ms(magaza.bot.son) : 0;
   const android = plat() === 'android';
   $('icerik').innerHTML = `
-    ${magaza.hata ? `<div class="bos hata">Apple'dan okunamadı: ${kacis(magaza.hata)}. Biraz sonra <b>Yenile</b>'ye bas.</div>` : ''}
-    ${android ? '' : `<div class="kartlar">
+    ${magaza.hata ? `<div class="bos hata">Apple'ın herkese açık listesi okunamadı: ${kacis(noktasiz(magaza.hata))}. Biraz sonra <b>Yenile</b>'ye bas.</div>` : ''}
+    ${android ? '' : `${botSatiri()}<div class="kartlar">
       ${kart(p ? (p.ort ? p.ort.toFixed(1).replace('.', ',') + ' ★' : '-') : '-', 'App Store ortalama puan')}
       ${kart(p ? sayi(p.sayi) : '-', 'Toplam değerlendirme')}
       ${kart(p && p.surumSayi ? `${p.surumOrt.toFixed(1).replace('.', ',')} ★ (${sayi(p.surumSayi)})` : '-', `Şu anki sürüm ${p ? kacis(p.surum) : ''}`)}
-      ${kart(Y.length, 'Yazılı yorum')}
+      ${kart(L.length, 'Yazılı yorum')}
+      ${kart(yanitsiz, 'Yanıt bekleyen yorum')}
     </div>
-    <p class="not">Puan verip yorum yazmayanlar yalnız sayıda görünür; Apple onların adını göstermez. Yorumlar Apple'ın herkese açık listesinden, en yeni üstte (Türkiye mağazası, son 50). Apple listeyi birkaç saat gecikmeyle günceller. ${Y.length ? 'Yıldız dağılımı: ' + dagilim + '.' : ''}
-    Yanıt yazmak için: <a href="${ASC_YORUM}" target="_blank" rel="noopener">App Store Connect &gt; Ratings and Reviews</a>.</p>
-    ${Y.length ? `<table><tr><th>Tarih</th><th>Puan</th><th>Yorum</th><th>Yazan</th><th>Bilgi</th><th></th></tr>
-      ${Y.map((x) => `<tr><td>${isoTarih(x.tarih)}${x.tarih > onceki ? '<br><span class="etiket yeni">Yeni</span>' : ''}</td>
+    <p class="not">Yanıtın App Store'da herkese açık görünür; yorumu yazan kişiye Apple bildirim gönderir. Yazdığın yanıtı yorum botu ${BOT_SAAT} Apple'a iletir, Apple genelde birkaç saat, en geç 24 saat içinde yayınlar. Bir yoruma tek yanıt olur, yenisi eskisinin yerine geçer.${son ? ` Son eşitleme: ${isoTarih(son)}.` : ''}
+    Puan verip yorum yazmayanlar yalnız sayıda görünür; Apple onların adını göstermez. Sürüm, Apple profili ve "faydalı" oyları Apple'ın herkese açık Türkiye listesinden eklenir. ${L.length ? 'Yıldız dağılımı: ' + dagilim + '.' : ''}
+    İstersen <a href="${ASC_YORUM}" target="_blank" rel="noopener">App Store Connect &gt; Ratings and Reviews</a> üzerinden de yanıtlayabilirsin.</p>
+    ${L.length ? `<table><tr><th>Tarih</th><th>Puan</th><th>Yorum</th><th>Yazan</th><th>Bilgi</th></tr>
+      ${L.map((x) => `<tr><td>${isoTarih(x.ms)}${x.ms > onceki ? '<br><span class="etiket yeni">Yeni</span>' : ''}</td>
         <td>${yildizlar(x.yildiz)}<br><b>${x.yildiz}/5</b></td>
-        <td><b>${kacis(x.baslik)}</b><br>${kacis(x.metin).replace(/\n/g, '<br>')}</td>
+        <td class="metin"><b>${kacis(x.baslik)}</b>\n${kacis(x.metin)}</td>
         <td><b>${kacis(x.ad) || '-'}</b>${x.profil ? `<br><a href="${kacis(x.profil)}" target="_blank" rel="noopener">Apple profili</a>` : ''}</td>
-        <td><span class="etiket ios">iOS</span><br>v${kacis(x.surum) || '-'}<br>Türkiye${x.oy ? `<br>${x.faydali}/${x.oy} kişi faydalı buldu` : ''}<br><span class="not" style="margin:0">Yorum no ${kacis(x.id)}</span></td>
-        <td><a class="k" href="${ASC_YORUM}" target="_blank" rel="noopener">Yanıtla</a></td></tr>`).join('')}</table>`
+        <td><span class="etiket ios">iOS</span>${x.surum ? `<br>v${kacis(x.surum)}` : ''}<br>${kacis(ULKE[x.ulke] || x.ulke || '-')}${x.oy ? `<br>${x.faydali}/${x.oy} kişi faydalı buldu` : ''}<br><span class="not" style="margin:0">Yorum no ${kacis(x.id)}</span></td></tr>
+      <tr class="yanitSatir"><td></td><td colspan="4">${yanitAlani(x)}</td></tr>`).join('')}</table>`
       : '<div class="bos">App Store\'da henüz yazılı yorum yok.</div>'}`}
     <div class="bos" style="text-align:left"><b>Google Play</b><br>Uygulama Play'de henüz kapalı testte; herkese açık yorum yok. Üretime çıkınca yorumlar ve yanıtlar <a href="${PLAY_YORUM}" target="_blank" rel="noopener">Play Console &gt; Puanlar ve yorumlar</a> bölümünde.</div>`;
-  if (Y.length) localStorage.setItem('agsGorulenYorum', Y.reduce((a, x) => x.tarih > a ? x.tarih : a, onceki));
+  if (L.length) localStorage.setItem('agsGorulenYorum', String(Math.max(onceki, ...L.map((x) => x.ms))));
   setTimeout(sekmeleriCiz, 0);
+  const ic = $('icerik');
+  const kaydet = async (id, govde, b) => {
+    if (b) b.disabled = true;
+    try {
+      await setDoc(doc(db, 'magaza_yanitlari', id), { ...govde, tarih: serverTimestamp() });
+      magaza.yanitlar[id] = { ...govde, tarih: Timestamp.now() };
+      ciz();
+    } catch (er) { if (b) b.disabled = false; soyle('Kaydedilemedi: ' + er.message); }
+  };
+  ic.querySelectorAll('[data-myanit]').forEach((f) => {
+    const t = f.querySelector('textarea'), s = f.querySelector('.sayac');
+    t.oninput = () => { s.textContent = `${t.value.length}/${YANIT_SINIR}`; };
+    f.onsubmit = (e) => { e.preventDefault(); const metin = t.value.trim(); if (metin) kaydet(f.dataset.myanit, { metin, durum: 'bekliyor' }, f.querySelector('button')); };
+  });
+  ic.querySelectorAll('[data-duzenle]').forEach((b) => b.onclick = () => {
+    const t = ic.querySelector(`form[data-myanit="${CSS.escape(b.dataset.duzenle)}"] textarea`);
+    t.value = L.find((x) => x.id === b.dataset.duzenle)?.yanit || ''; t.oninput(); t.focus();
+  });
+  ic.querySelectorAll('[data-kaldir]').forEach((b) => b.onclick = async () => {
+    if (await sor('Yanıt kaldırılsın mı?', "App Store'daki yanıtın en geç 1 saat içinde silinir. İstersen sonra yeniden yazabilirsin.", { evet: 'Kaldır', tehlike: true })) kaydet(b.dataset.kaldir, { metin: '', durum: 'sil' }, b);
+  });
+  ic.querySelectorAll('[data-tekrar]').forEach((b) => b.onclick = () => {
+    const y = magaza.yanitlar[b.dataset.tekrar] || {};
+    kaydet(b.dataset.tekrar, y.metin ? { metin: y.metin, durum: 'bekliyor' } : { metin: '', durum: 'sil' }, b);
+  });
+  ic.querySelectorAll('[data-iptal]').forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { await deleteDoc(doc(db, 'magaza_yanitlari', b.dataset.iptal)); delete magaza.yanitlar[b.dataset.iptal]; ciz(); }
+    catch (er) { b.disabled = false; soyle('Kaldırılamadı: ' + er.message); }
+  });
 }
 
 const LIMIT_VARSAYILAN = { gunlukSoru: 15, haftalikDeneme: 1, haftalikTamDeneme: 0, haftalikPuan: 1, gunlukDinleme: 3, muadilYuzde: 10 };
@@ -597,21 +700,25 @@ $('cikis').onclick = () => signOut(auth);
 $('yenile').onclick = hepsiniYukle;
 // Bölüm ekrandayken 60 saniyede, arka plandayken 10 dakikada bir yeni veriyi sessizce çeker.
 // Yazı yazılıyorsa ya da pencere açıksa ekran yenilenmez, yalnız veri güncellenir.
+function yaziliyor() {
+  return $('soru').open || !!document.activeElement?.matches('#icerik input,#icerik textarea,#icerik select')
+    || [...document.querySelectorAll('#icerik textarea,#icerik input')].some((e) => e.value);
+}
 setInterval(async () => {
   if (document.hidden || !auth.currentUser || Date.now() - (veri.okundu || 0) < (gorunur ? 55e3 : 595e3)) return;
   try {
     [veri.iletiler, veri.kullanicilar, veri.satinAlmalar, veri.duyurular] = await Promise.all([
       yukle('geri_bildirimler', 'tarih'), yukle('kullanicilar', 'sonAcilis'), yukle('satin_almalar', 'tarih'), yukle('duyurular', 'tarih')]);
     okundu();
-    if (!$('soru').open && !document.activeElement?.matches('#icerik input,#icerik textarea,#icerik select') && ![...document.querySelectorAll('#icerik textarea,#icerik input')].some((e) => e.value)) ciz();
-    cihazlariKaydet(); magazaCek();
+    if (!yaziliyor()) ciz();
+    cihazlariKaydet(); magazaCek(); magazaVeriCek();
   } catch (_) {}
 }, 60000);
 $('platform').onchange = ciz;
 onAuthStateChanged(auth, (k) => {
   $('girisEkrani').hidden = !!k;
   $('panel').hidden = !k;
-  if (k) hepsiniYukle(); else { Object.assign(veri, { iletiler: [], kullanicilar: [], satinAlmalar: [], duyurular: [], okundu: 0 }); $('icerik').innerHTML = ''; ozetYolla(false); }
+  if (k) hepsiniYukle(); else { Object.assign(veri, { iletiler: [], kullanicilar: [], satinAlmalar: [], duyurular: [], okundu: 0 }); Object.assign(magaza, { asc: [], yanitlar: {}, bot: null, fsZaman: 0, fsHazir: false, fsHata: '' }); $('icerik').innerHTML = ''; ozetYolla(false); }
 });
 yolla({ tur: 'hazir' });
 </script>
